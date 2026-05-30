@@ -1,0 +1,118 @@
+package com.mymeiri.rule;
+
+import android.os.Bundle;
+import android.widget.ImageButton;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.mymeiri.R;
+
+public class CrawlRuleListActivity extends AppCompatActivity {
+
+    private RecyclerView recyclerView;
+    private CrawlRuleAdapter adapter;
+    private RuleViewModel viewModel;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_rule_list);
+
+        // 返回按钮
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+
+        recyclerView = findViewById(R.id.recycler_rules);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
+        adapter = new CrawlRuleAdapter();
+        recyclerView.setAdapter(adapter);
+
+        viewModel = new RuleViewModel(this);
+        viewModel.getAllRules().observe(this, rules -> adapter.setData(rules));
+
+        adapter.setOnItemClickListener(new CrawlRuleAdapter.OnItemClickListener() {
+            @Override
+            public void onEdit(CrawlRule rule, int position) {
+                showEditDialog(rule);
+            }
+
+            @Override
+            public void onDelete(CrawlRule rule, int position) {
+                new android.app.AlertDialog.Builder(CrawlRuleListActivity.this)
+                        .setTitle("删除规则")
+                        .setMessage("确定删除规则「" + rule.getName() + "」吗？")
+                        .setPositiveButton("删除", (dialog, which) -> {
+                            viewModel.delete(rule);
+                            Toast.makeText(CrawlRuleListActivity.this, "已删除", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("取消", null)
+                        .show();
+            }
+
+            @Override
+            public void onRun(CrawlRule rule, int position) {
+                runRule(rule);
+            }
+
+            @Override
+            public void onToggle(CrawlRule rule, int position, boolean enabled) {
+                rule.setEnabled(enabled);
+                viewModel.update(rule);
+                String status = enabled ? "已启用自动抓取" : "已停用自动抓取";
+                Toast.makeText(CrawlRuleListActivity.this, status, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        ImageButton fabAdd = findViewById(R.id.fab_add_rule);
+        fabAdd.setOnClickListener(v -> showEditDialog(null));
+    }
+
+    private void showEditDialog(CrawlRule rule) {
+        EditRuleDialog dialog = EditRuleDialog.newInstance(rule, savedRule -> {
+            if (rule == null) {
+                viewModel.insert(savedRule);
+                Toast.makeText(this, "规则已添加", Toast.LENGTH_SHORT).show();
+            } else {
+                viewModel.update(savedRule);
+                Toast.makeText(this, "规则已更新", Toast.LENGTH_SHORT).show();
+            }
+        });
+        dialog.show(getSupportFragmentManager(), "EditRule");
+    }
+
+    private void runRule(CrawlRule rule) {
+        Toast.makeText(this, "正在抓取: " + rule.getName() + "...", Toast.LENGTH_SHORT).show();
+        com.mymeiri.rule.executor.CrawlExecutor.execute(
+                rule.getUrl(),
+                rule.getSelectorType(),
+                rule.getItemSelector(),
+                rule.getTitleSelector(),
+                rule.getLinkSelector(),
+                rule.getImageSelector(),
+                rule.getTimeSelector(),
+                rule.getSummarySelector(),
+                new com.mymeiri.rule.executor.CrawlExecutor.Callback() {
+                    @Override
+                    public void onSuccess(java.util.List<com.mymeiri.ui.fragment1.NewsItem> items) {
+                        runOnUiThread(() -> {
+                            rule.setLastRunTime(System.currentTimeMillis());
+                            viewModel.update(rule);
+                            Toast.makeText(CrawlRuleListActivity.this,
+                                    "抓取成功！共 " + items.size() + " 条", Toast.LENGTH_LONG).show();
+                        });
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        runOnUiThread(() -> {
+                            Toast.makeText(CrawlRuleListActivity.this,
+                                    errorMessage, Toast.LENGTH_LONG).show();
+                        });
+                    }
+                }
+        );
+    }
+}

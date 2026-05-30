@@ -1,0 +1,100 @@
+package com.mymeiri.ui.fragment1;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * ViewPager2 适配器 - 支持动态添加/移除页面
+ */
+public class PageAdapter extends FragmentStateAdapter {
+
+    private final List<PageInfo> pages = new ArrayList<>();
+
+    public PageAdapter(@NonNull FragmentActivity fragmentActivity) {
+        super(fragmentActivity);
+    }
+
+    public PageAdapter(@NonNull Fragment fragment) {
+        super(fragment);
+    }
+
+    @NonNull
+    @Override
+    public Fragment createFragment(int position) {
+        PageInfo info = pages.get(position);
+        return PageFragment.newInstance(info.title, info.content);
+    }
+
+    @Override
+    public int getItemCount() {
+        return pages.size();
+    }
+
+    /**
+     * 获取页面标题（用于 TabLayout）
+     */
+    public String getPageTitle(int position) {
+        return pages.get(position).title;
+    }
+
+    /**
+     * 动态添加页面
+     */
+    public void addPage(String title, String content) {
+        pages.add(new PageInfo(title, content));
+        notifyItemInserted(pages.size() - 1);
+    }
+
+    /**
+     * 在指定位置插入页面
+     */
+    public void addPage(int position, String title, String content) {
+        pages.add(position, new PageInfo(title, content));
+        notifyItemInserted(position);
+    }
+
+    /**
+     * 移除指定位置的页面
+     */
+    public void removePage(int position) {
+        if (position >= 0 && position < pages.size()) {
+            pages.remove(position);
+            notifyItemRemoved(position);
+        }
+    }
+
+    /**
+     * 移除所有页面
+     */
+    public void clearAll() {
+        int size = pages.size();
+        pages.clear();
+        notifyItemRangeRemoved(0, size);
+    }
+
+    /**
+     * 更新指定位置的页面内容
+     */
+    public void updatePage(int position, String title, String content) {
+        if (position >= 0 && position < pages.size()) {
+            pages.get(position).title = title;
+            pages.get(position).content = content;
+            notifyItemChanged(position);
+        }
+    }
+
+    static class PageInfo {
+        String title;
+        String content;
+
+        PageInfo(String title, String content) {
+            this.title = title;
+            this.content = content;
+        }
+    }
+}

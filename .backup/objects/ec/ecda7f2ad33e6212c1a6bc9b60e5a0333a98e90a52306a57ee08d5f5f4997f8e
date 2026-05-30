@@ -1,0 +1,78 @@
+package com.mymeiri.ui.fragment1;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
+import com.mymeiri.R;
+
+public class Fragment1 extends Fragment {
+
+    private ViewPager2 viewPager;
+    private TabLayout tabLayout;
+    private PageAdapter adapter;
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             ViewGroup container, Bundle savedInstanceState) {
+        View root = inflater.inflate(R.layout.fragment_fragment1, container, false);
+
+        tabLayout = root.findViewById(R.id.tab_layout);
+        viewPager = root.findViewById(R.id.view_pager);
+
+        setupViewPager();
+
+        return root;
+    }
+
+    private void setupViewPager() {
+        adapter = new PageAdapter(this);
+
+        // 添加默认页面（示例）
+        adapter.addPage("首页", "欢迎使用 Mymeiri");
+        adapter.addPage("动态", "这是一个动态添加的页面");
+        adapter.addPage("设置", "设置页面内容");
+
+        viewPager.setAdapter(adapter);
+
+        // 将 TabLayout 与 ViewPager2 绑定
+        new TabLayoutMediator(tabLayout, viewPager, true,
+                (tab, position) -> tab.setText(adapter.getPageTitle(position))
+        ).attach();
+
+        // 默认显示第一页
+        viewPager.setCurrentItem(0, false);
+    }
+
+    /**
+     * 动态添加一个新页面
+     */
+    public void addPage(String title, String content) {
+        if (adapter != null) {
+            adapter.addPage(title, content);
+        }
+    }
+
+    /**
+     * 移除指定位置的页面
+     */
+    public void removePage(int position) {
+        if (adapter != null) {
+            adapter.removePage(position);
+        }
+    }
+
+    /**
+     * 获取 ViewPager2 适配器
+     */
+    public PageAdapter getAdapter() {
+        return adapter;
+    }
+}

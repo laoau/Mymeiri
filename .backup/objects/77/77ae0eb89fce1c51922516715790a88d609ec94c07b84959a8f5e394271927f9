@@ -1,0 +1,104 @@
+package com.mymeiri.rule;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.mymeiri.R;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public class CrawlRuleAdapter extends RecyclerView.Adapter<CrawlRuleAdapter.ViewHolder> {
+
+    private List<CrawlRule> data;
+    private OnItemClickListener listener;
+
+    public interface OnItemClickListener {
+        void onEdit(CrawlRule rule, int position);
+        void onDelete(CrawlRule rule, int position);
+        void onRun(CrawlRule rule, int position);
+        void onToggle(CrawlRule rule, int position, boolean enabled);
+    }
+
+    public void setOnItemClickListener(OnItemClickListener listener) {
+        this.listener = listener;
+    }
+
+    public void setData(List<CrawlRule> newData) {
+        this.data = newData;
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_rule, parent, false);
+        return new ViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        CrawlRule rule = data.get(position);
+        holder.tvName.setText(rule.getName());
+        holder.tvUrl.setText(rule.getUrl());
+
+        String interval = rule.getIntervalMinutes() == 0 ? "手动" : "每" + rule.getIntervalMinutes() + "分钟";
+        long lastRun = rule.getLastRunTime();
+        String lastRunStr;
+        if (lastRun == 0) {
+            lastRunStr = "从未运行";
+        } else {
+            SimpleDateFormat sdf = new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault());
+            lastRunStr = sdf.format(new Date(lastRun));
+        }
+        holder.tvInfo.setText(interval + " · 上次: " + lastRunStr);
+
+        holder.swEnabled.setChecked(rule.isEnabled());
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onEdit(rule, position);
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            if (listener != null) listener.onDelete(rule, position);
+            return true;
+        });
+
+        holder.btnRun.setOnClickListener(v -> {
+            if (listener != null) listener.onRun(rule, position);
+        });
+
+        holder.swEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (listener != null) listener.onToggle(rule, position, isChecked);
+        });
+    }
+
+    @Override
+    public int getItemCount() {
+        return data == null ? 0 : data.size();
+    }
+
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        TextView tvName, tvUrl, tvInfo;
+        SwitchCompat swEnabled;
+        View btnRun;
+
+        ViewHolder(@NonNull View itemView) {
+            super(itemView);
+            tvName = itemView.findViewById(R.id.tv_rule_name);
+            tvUrl = itemView.findViewById(R.id.tv_rule_url);
+            tvInfo = itemView.findViewById(R.id.tv_rule_info);
+            swEnabled = itemView.findViewById(R.id.sw_rule_enabled);
+            btnRun = itemView.findViewById(R.id.btn_rule_run);
+        }
+    }
+}

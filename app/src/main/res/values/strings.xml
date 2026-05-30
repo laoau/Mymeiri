@@ -1,0 +1,79 @@
+<resources>
+    <string name="app_name">Mymeiri</string>
+    <string name="title_fragment2">Fragment2</string>
+    <string name="title_fragment1">Fragment1</string>
+    <string name="title_fragment3">Fragment3</string>
+
+    <!-- 爬虫规则 -->
+    <string name="rule_title">爬虫规则管理</string>
+    <string name="rule_search_hint">搜索规则名称…</string>
+    <string name="rule_empty">还没有爬虫规则
+点击右下角 + 按钮创建第一条规则</string>
+    <string name="rule_add">添加规则</string>
+    <string name="rule_delete_title">删除规则</string>
+    <string name="rule_delete_msg">确定删除规则「%s」吗？</string>
+    <string name="rule_delete_confirm">删除</string>
+    <string name="rule_deleted">已删除</string>
+    <string name="rule_copied">规则已复制</string>
+    <string name="rule_save">保存</string>
+    <string name="rule_cancel">取消</string>
+    <string name="rule_running">正在抓取: %s…</string>
+    <string name="rule_success">抓取成功！共 %d 条</string>
+    <string name="rule_added">规则已添加</string>
+    <string name="rule_updated">规则已更新</string>
+    <string name="rule_debugging">正在调试，请稍候…</string>
+    <string name="rule_debug_result">✅ 匹配到 %d 条</string>
+    <string name="rule_debug_empty">未匹配到任何内容</string>
+    <string name="rule_fields_required">请填写名称、URL、列表选择器、标题选择器、链接选择器</string>
+    <string name="rule_fields_debug_required">请至少填写 URL、列表选择器、标题选择器</string>
+    <string name="rule_selector_css">CSS 选择器</string>
+    <string name="rule_selector_xpath">XPath</string>
+    <string name="rule_selector_json">JSON 路径</string>
+    <string name="rule_selector_type">选择器类型</string>
+    <string name="rule_name_label">规则名称</string>
+    <string name="rule_name_hint">如: 科技新闻</string>
+    <string name="rule_url_label">目标网址</string>
+    <string name="rule_url_hint">https://example.com/news</string>
+    <string name="rule_item_selector">列表项 (itemSelector) *</string>
+    <string name="rule_title_selector">标题 (titleSelector) *</string>
+    <string name="rule_link_selector">链接 (linkSelector) *</string>
+    <string name="rule_image_selector">图片 (imageSelector，可选)</string>
+    <string name="rule_time_selector">时间 (timeSelector，可选)</string>
+    <string name="rule_summary_selector">摘要 (summarySelector，可选)</string>
+    <string name="rule_target_tab">目标Tab</string>
+    <string name="rule_target_tab_hint">如: 推荐（存入新闻页的哪个标签）</string>
+    <string name="rule_headers">自定义请求头 (Headers)</string>
+    <string name="rule_headers_hint">{"Referer":"https://…", "Cookie":"…"}</string>
+    <string name="rule_debug_btn">调试选择器</string>
+    <string name="rule_run">运行</string>
+    <string name="rule_never_run">从未运行</string>
+    <string name="rule_last_run">上次: %s</string>
+    <string name="rule_last_run_success">上次 ✅ %s</string>
+    <string name="rule_last_run_fail">上次 ❌ %s</string>
+    <string name="rule_run_count">运行 %d 次</string>
+    <string name="rule_section_basic">基本信息</string>
+    <string name="rule_section_selector">选择器配置</string>
+    <string name="rule_section_advanced">高级设置</string>
+    <string name="rule_section_detail">详情页配置</string>
+    <string name="rule_detail_note">配置后打开新闻时用指定选择器提取正文，不再自动猜测</string>
+
+    <!-- 规则导入 -->
+    <string name="rule_import_title">导入规则</string>
+    <string name="rule_import_hint">在此粘贴 JSON 格式的规则数据…</string>
+    <string name="rule_import_paste">从剪贴板粘贴</string>
+    <string name="rule_import_btn">导入</string>
+    <string name="rule_import_success">成功导入 %d 条规则</string>
+    <string name="rule_import_partial">导入完成：%d 条成功，%d 条跳过（字段不完整）</string>
+    <string name="rule_import_empty">JSON 格式错误或没有有效规则</string>
+    <string name="rule_import_invalid_json">JSON 解析失败: %s</string>
+    <string name="rule_import_format_hint">格式: [{&quot;name&quot;:&quot;...&quot;, &quot;url&quot;:&quot;...&quot;, ...}]</string>
+    <string name="rule_import_format_example">查看格式说明</string>
+
+    <!-- 规则导出 -->
+    <string name="rule_export_title">导出规则</string>
+    <string name="rule_export_empty">没有规则可导出</string>
+    <string name="rule_export_copy">复制到剪贴板</string>
+    <string name="rule_export_copied">已复制到剪贴板</string>
+    <string name="rule_export_share">分享</string>
+    <string name="rule_export_count">共 %d 条规则</string>
+</resources>

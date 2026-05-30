@@ -1,0 +1,78 @@
+package com.mymeiri.ui.fragment1;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
+import com.mymeiri.R;
+
+import java.util.List;
+
+public class Fragment1 extends Fragment {
+
+    private ViewPager2 viewPager;
+    private TabLayout tabLayout;
+    private FloatingActionButton fabAdd;
+    private PageAdapter adapter;
+    private Fragment1ViewModel viewModel;
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             ViewGroup container, Bundle savedInstanceState) {
+        View root = inflater.inflate(R.layout.fragment_fragment1, container, false);
+
+        viewModel = new ViewModelProvider(this).get(Fragment1ViewModel.class);
+        tabLayout = root.findViewById(R.id.tab_layout);
+        viewPager = root.findViewById(R.id.view_pager);
+        fabAdd = root.findViewById(R.id.fab_add);
+
+        setupViewPager();
+        observeData();
+
+        fabAdd.setOnClickListener(v -> {
+            int next = adapter.getItemCount() + 1;
+            viewModel.addPage("页面 " + next, "第 " + next + " 个动态页面");
+            viewPager.setCurrentItem(adapter.getItemCount() - 1, true);
+        });
+
+        return root;
+    }
+
+    private void setupViewPager() {
+        adapter = new PageAdapter(this);
+        viewPager.setAdapter(adapter);
+
+        new TabLayoutMediator(tabLayout, viewPager, true,
+                (tab, position) -> tab.setText(adapter.getPageTitle(position))
+        ).attach();
+
+        viewPager.setCurrentItem(0, false);
+    }
+
+    private void observeData() {
+        viewModel.initDefaultPages();
+        viewModel.getPageList().observe(getViewLifecycleOwner(), pageItems -> {
+            if (pageItems == null) return;
+            adapter.syncData(pageItems);
+            for (int i = 0; i < tabLayout.getTabCount(); i++) {
+                TabLayout.Tab tab = tabLayout.getTabAt(i);
+                if (tab != null) {
+                    tab.setText(adapter.getPageTitle(i));
+                }
+            }
+        });
+    }
+
+    public Fragment1ViewModel getViewModel() {
+        return viewModel;
+    }
+}

@@ -1,0 +1,225 @@
+package com.mymeiri.rule.executor;
+
+import com.mymeiri.ui.fragment1.NewsItem;
+
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.w3c.dom.NodeList;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathConstants;
+import javax.xml.xpath.XPathFactory;
+
+/**
+ * 爬虫执行器 - 支持 CSS 和 XPath 两种选择器
+ */
+public class CrawlExecutor {
+
+    public interface Callback {
+        void onSuccess(List<NewsItem> items);
+        void onError(String errorMessage);
+    }
+
+    /**
+     * 执行爬取（selectorType: "css" 或 "xpath"）
+     */
+    public static void execute(String url, String selectorType,
+                                String itemSelector, String titleSelector,
+                                String linkSelector, String imageSelector,
+                                String timeSelector, String summarySelector,
+                                Callback callback) {
+        new Thread(() -> {
+            try {
+                Document doc = Jsoup.connect(url)
+                        .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+                        .timeout(15000)
+                        .get();
+
+                List<NewsItem> result;
+
+                if ("xpath".equalsIgnoreCase(selectorType)) {
+                    result = parseByXpath(doc, itemSelector, titleSelector,
+                            linkSelector, imageSelector, timeSelector, summarySelector);
+                } else {
+                    result = parseByCss(doc, itemSelector, titleSelector,
+                            linkSelector, imageSelector, timeSelector, summarySelector);
+                }
+
+                if (result.isEmpty()) {
+                    callback.onError("未抓取到任何内容，请检查选择器是否正确");
+                } else {
+                    callback.onSuccess(result);
+                }
+
+            } catch (Exception e) {
+                callback.onError("抓取失败: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    // ================== CSS 解析 ==================
+    private static List<NewsItem> parseByCss(Document doc, String itemSelector,
+                                              String titleSelector, String linkSelector,
+                                              String imageSelector, String timeSelector,
+                                              String summarySelector) {
+        Elements items = doc.select(itemSelector);
+        List<NewsItem> result = new ArrayList<>();
+
+        for (Element item : items) {
+            String title = item.select(titleSelector).text();
+            String link = item.select(linkSelector).attr("abs:href");
+            if (link.isEmpty()) link = item.select(linkSelector).attr("href");
+
+            String image = "";
+            if (imageSelector != null && !imageSelector.isEmpty()) {
+                image = item.select(imageSelector).attr("abs:src");
+                if (image.isEmpty()) image = item.select(imageSelector).attr("src");
+            }
+            String time = (timeSelector != null && !timeSelector.isEmpty())
+                    ? item.select(timeSelector).text() : "";
+            String summary = (summarySelector != null && !summarySelector.isEmpty())
+                    ? item.select(summarySelector).text() : "";
+
+            if (!title.isEmpty()) {
+                NewsItem newsItem = new NewsItem(title, image, time, summary);
+                newsItem.setDetailUrl(link);
+                result.add(newsItem);
+            }
+        }
+        return result;
+    }
+
+    // ================== XPath 解析 ==================
+    private static List<NewsItem> parseByXpath(Document jsoupDoc, String itemXpath,
+                                                String titleXpath, String linkXpath,
+                                                String imageXpath, String timeXpath,
+                                                String summaryXpath) throws Exception {
+        List<NewsItem> result = new ArrayList<>();
+
+        // 将 Jsoup Document 转为 W3C Document
+        org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(jsoupDoc);
+
+        XPath xpath = XPathFactory.newInstance().newXPath();
+
+        // 查询列表项的 W3C NodeList
+        NodeList items = (NodeList) xpath.evaluate(itemXpath, w3cDoc, XPathConstants.NODESET);
+
+        for (int i = 0; i < items.getLength(); i++) {
+            org.w3c.dom.Node itemNode = items.item(i);
+
+            String title = safeXpath(xpath, titleXpath, itemNode);
+            String link = safeXpathAttr(xpath, linkXpath, itemNode, "href");
+            String image = "";
+            if (imageXpath != null && !imageXpath.isEmpty()) {
+                image = safeXpathAttr(xpath, imageXpath, itemNode, "src");
+            }
+            String time = (timeXpath != null && !timeXpath.isEmpty())
+                    ? safeXpath(xpath, timeXpath, itemNode) : "";
+            String summary = (summaryXpath != null && !summaryXpath.isEmpty())
+                    ? safeXpath(xpath, summaryXpath, itemNode) : "";
+
+            if (!title.isEmpty()) {
+                NewsItem newsItem = new NewsItem(title, image, time, summary);
+                newsItem.setDetailUrl(link);
+                result.add(newsItem);
+            }
+        }
+        return result;
+    }
+
+    /** 取 XPath 文本内容 */
+    private static String safeXpath(XPath xpath, String expr, org.w3c.dom.Node node) {
+        try {
+            if (expr.startsWith(".")) {
+                return xpath.evaluate(expr, node);
+            } else {
+                // 如果是绝对路径，从文档根查；但这里通常用相对路径
+                return xpath.evaluate(expr, node);
+            }
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** 取 XPath 的属性值 */
+    private static String safeXpathAttr(XPath xpath, String expr, org.w3c.dom.Node node, String attr) {
+        try {
+            // 先尝试取元素的属性
+            org.w3c.dom.Node element = (org.w3c.dom.Node) xpath.evaluate(expr, node, XPathConstants.NODE);
+            if (element != null) {
+                org.w3c.dom.NamedNodeMap attrs = element.getAttributes();
+                if (attrs != null) {
+                    org.w3c.dom.Node attrNode = attrs.getNamedItem(attr);
+                    if (attrNode != null) return attrNode.getNodeValue();
+                }
+            }
+            return "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    // ================== 调试方法（用于测试选择器） ==================
+    public interface DebugCallback {
+        void onResult(List<String> previewItems);
+        void onError(String errorMessage);
+    }
+
+    /**
+     * 调试模式：只返回标题前10条预览，不生成 NewsItem
+     */
+    public static void debug(String url, String selectorType,
+                              String itemSelector, String titleSelector,
+                              DebugCallback callback) {
+        new Thread(() -> {
+            try {
+                Document doc = Jsoup.connect(url)
+                        .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+                        .timeout(15000)
+                        .get();
+
+                List<String> previews = new ArrayList<>();
+
+                if ("xpath".equalsIgnoreCase(selectorType)) {
+                    org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(doc);
+                    XPath xpath = XPathFactory.newInstance().newXPath();
+                    NodeList items = (NodeList) xpath.evaluate(itemSelector, w3cDoc, XPathConstants.NODESET);
+                    int count = Math.min(items.getLength(), 10);
+                    for (int i = 0; i < count; i++) {
+                        org.w3c.dom.Node itemNode = items.item(i);
+                        String title = xpath.evaluate(titleSelector, itemNode);
+                        String text = itemNode.getTextContent().trim();
+                        previews.add("[" + (i+1) + "] " + (title.isEmpty() ? text.substring(0, Math.min(text.length(), 60)) : title));
+                    }
+                } else {
+                    Elements items = doc.select(itemSelector);
+                    int count = Math.min(items.size(), 10);
+                    for (int i = 0; i < count; i++) {
+                        Element item = items.get(i);
+                        String title = item.select(titleSelector).text();
+                        String text = item.text();
+                        previews.add("[" + (i+1) + "] " + (title.isEmpty() ? text.substring(0, Math.min(text.length(), 60)) : title));
+                    }
+                }
+
+                if (previews.isEmpty()) {
+                    callback.onError("未匹配到任何内容");
+                } else {
+                    callback.onResult(previews);
+                }
+
+            } catch (Exception e) {
+                callback.onError("调试失败: " + e.getMessage());
+            }
+        }).start();
+    }
+}

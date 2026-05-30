@@ -1,0 +1,79 @@
+package com.mymeiri.ui.fragment1;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.mymeiri.R;
+
+import java.lang.reflect.Type;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * ViewPager2 页面 - 显示新闻列表
+ */
+public class PageFragment extends Fragment {
+
+    private static final String ARG_NEWS_JSON = "news_json";
+
+    private RecyclerView recyclerView;
+    private NewsAdapter adapter;
+    private List<NewsItem> newsList = new ArrayList<>();
+
+    /**
+     * 创建带有新闻列表的页面
+     */
+    public static PageFragment newInstance(List<NewsItem> newsList) {
+        PageFragment fragment = new PageFragment();
+        Bundle args = new Bundle();
+        args.putString(ARG_NEWS_JSON, new Gson().toJson(newsList));
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             ViewGroup container, Bundle savedInstanceState) {
+        View root = inflater.inflate(R.layout.fragment_page, container, false);
+
+        recyclerView = root.findViewById(R.id.rv_news_list);
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+
+        // 解析新闻数据
+        String json = getArguments() != null ? getArguments().getString(ARG_NEWS_JSON) : null;
+        if (json != null) {
+            Type type = new TypeToken<List<NewsItem>>() {}.getType();
+            List<NewsItem> list = new Gson().fromJson(json, type);
+            if (list != null) {
+                newsList = list;
+            }
+        }
+
+        adapter = new NewsAdapter(newsList);
+        adapter.setOnItemClickListener((item, position) -> {
+            // 点击事件回调
+        });
+        recyclerView.setAdapter(adapter);
+
+        return root;
+    }
+
+    /**
+     * 动态更新新闻列表
+     */
+    public void updateNews(List<NewsItem> newList) {
+        newsList = newList;
+        if (adapter != null) {
+            adapter.setData(newList);
+        }
+    }
+}

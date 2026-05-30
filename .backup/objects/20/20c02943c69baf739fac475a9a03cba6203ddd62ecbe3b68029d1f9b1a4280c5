@@ -1,0 +1,88 @@
+package com.mymeiri.ui.fragment1;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * ViewPager2 适配器 - 支持动态添加/移除页面
+ */
+public class PageAdapter extends FragmentStateAdapter {
+
+    private final List<Fragment1ViewModel.PageItem> pages = new ArrayList<>();
+
+    public PageAdapter(@NonNull FragmentActivity fragmentActivity) {
+        super(fragmentActivity);
+    }
+
+    public PageAdapter(@NonNull Fragment fragment) {
+        super(fragment);
+    }
+
+    @NonNull
+    @Override
+    public Fragment createFragment(int position) {
+        Fragment1ViewModel.PageItem item = pages.get(position);
+        return PageFragment.newInstance(item.getNewsList());
+    }
+
+    @Override
+    public int getItemCount() {
+        return pages.size();
+    }
+
+    /**
+     * 获取页面标题（用于 TabLayout）
+     */
+    public String getPageTitle(int position) {
+        return pages.get(position).getTitle();
+    }
+
+    /**
+     * 从 ViewModel 数据同步页面列表
+     */
+    public void syncData(List<Fragment1ViewModel.PageItem> newPages) {
+        pages.clear();
+        pages.addAll(newPages);
+        notifyDataSetChanged();
+    }
+
+    /**
+     * 动态添加页面
+     */
+    public void addPage(Fragment1ViewModel.PageItem page) {
+        pages.add(page);
+        notifyItemInserted(pages.size() - 1);
+    }
+
+    /**
+     * 在指定位置插入页面
+     */
+    public void addPage(int position, Fragment1ViewModel.PageItem page) {
+        pages.add(position, page);
+        notifyItemInserted(position);
+    }
+
+    /**
+     * 移除指定位置的页面
+     */
+    public void removePage(int position) {
+        if (position >= 0 && position < pages.size()) {
+            pages.remove(position);
+            notifyItemRemoved(position);
+        }
+    }
+
+    /**
+     * 移除所有页面
+     */
+    public void clearAll() {
+        int size = pages.size();
+        pages.clear();
+        notifyItemRangeRemoved(0, size);
+    }
+}

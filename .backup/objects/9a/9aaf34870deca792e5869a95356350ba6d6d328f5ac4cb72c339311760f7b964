@@ -1,0 +1,91 @@
+package com.mymeiri.ui.fragment1;
+
+import android.content.Context;
+import android.content.Intent;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.mymeiri.NewsDetailActivity;
+import com.mymeiri.R;
+
+import java.util.List;
+
+/**
+ * 新闻列表适配器 - 点击跳转详情页
+ */
+public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.ViewHolder> {
+
+    private List<NewsItem> data;
+    private Context context;
+
+    public NewsAdapter(Context context, List<NewsItem> data) {
+        this.context = context;
+        this.data = data;
+    }
+
+    /**
+     * 替换全部数据
+     */
+    public void setData(List<NewsItem> newData) {
+        this.data = newData;
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_news, parent, false);
+        return new ViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        NewsItem item = data.get(position);
+        holder.tvTitle.setText(item.getTitle());
+        holder.tvTime.setText(item.getTime());
+        holder.tvSummary.setText(item.getSummary());
+
+        // 加载图片
+        String url = item.getImageUrl();
+        if (url != null && !url.isEmpty()) {
+            HttpImageLoader.load(holder.ivImage, url);
+        } else {
+            holder.ivImage.setImageResource(R.drawable.ic_fragment1_black_24dp);
+        }
+
+        // 点击跳转详情页
+        holder.itemView.setOnClickListener(v -> {
+            Intent intent = new Intent(context, NewsDetailActivity.class);
+            intent.putExtra("detail_url", item.getDetailUrl());
+            intent.putExtra("news_title", item.getTitle());
+            context.startActivity(intent);
+        });
+    }
+
+    @Override
+    public int getItemCount() {
+        return data == null ? 0 : data.size();
+    }
+
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        ImageView ivImage;
+        TextView tvTitle;
+        TextView tvTime;
+        TextView tvSummary;
+
+        ViewHolder(@NonNull View itemView) {
+            super(itemView);
+            ivImage = itemView.findViewById(R.id.iv_news_image);
+            tvTitle = itemView.findViewById(R.id.tv_news_title);
+            tvTime = itemView.findViewById(R.id.tv_news_time);
+            tvSummary = itemView.findViewById(R.id.tv_news_summary);
+        }
+    }
+}

@@ -1,0 +1,62 @@
+package com.mymeiri.ui.fragment1;
+
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.widget.ImageView;
+
+import androidx.annotation.NonNull;
+
+import com.mymeiri.R;
+
+import java.io.IOException;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+
+/**
+ * 图片加载工具 - 基于 OkHttp 的简单实现
+ */
+public class HttpImageLoader {
+
+    private static final OkHttpClient client = new OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build();
+
+    public static void load(ImageView imageView, String url) {
+        if (url == null || url.isEmpty()) {
+            imageView.setImageResource(R.drawable.ic_fragment1_black_24dp);
+            return;
+        }
+
+        Request request = new Request.Builder().url(url).build();
+        client.newCall(request).enqueue(new Callback() {
+            @Override
+            public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                imageView.post(() ->
+                        imageView.setImageResource(R.drawable.ic_fragment1_black_24dp));
+            }
+
+            @Override
+            public void onResponse(@NonNull Call call, @NonNull Response response) {
+                try {
+                    if (response.isSuccessful() && response.body() != null) {
+                        byte[] bytes = response.body().bytes();
+                        Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                        imageView.post(() -> imageView.setImageBitmap(bitmap));
+                    } else {
+                        imageView.post(() ->
+                                imageView.setImageResource(R.drawable.ic_fragment1_black_24dp));
+                    }
+                } catch (Exception e) {
+                    imageView.post(() ->
+                            imageView.setImageResource(R.drawable.ic_fragment1_black_24dp));
+                }
+            }
+        });
+    }
+}

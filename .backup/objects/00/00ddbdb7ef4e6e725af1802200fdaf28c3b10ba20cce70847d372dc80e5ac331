@@ -1,0 +1,38 @@
+package com.mymeiri.rule;
+
+import android.app.Application;
+
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+
+import java.util.List;
+
+public class RuleViewModel extends AndroidViewModel {
+
+    private AppDatabase db;
+    private RuleDao ruleDao;
+    private LiveData<List<CrawlRule>> allRules;
+
+    public RuleViewModel(Application application) {
+        super(application);
+        db = AppDatabase.getInstance(application);
+        ruleDao = db.ruleDao();
+        allRules = ruleDao.getAllRules();
+    }
+
+    public LiveData<List<CrawlRule>> getAllRules() {
+        return allRules;
+    }
+
+    public void insert(CrawlRule rule) {
+        new Thread(() -> ruleDao.insert(rule)).start();
+    }
+
+    public void update(CrawlRule rule) {
+        new Thread(() -> ruleDao.update(rule)).start();
+    }
+
+    public void delete(CrawlRule rule) {
+        new Thread(() -> ruleDao.delete(rule)).start();
+    }
+}

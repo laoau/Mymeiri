@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_toggle_mode"
+        android:title="重新提取"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_tts"
+        android:title="朗读"
+        android:icon="@drawable/ic_record_voice_over"
+        app:showAsAction="ifRoom" />
+</menu>

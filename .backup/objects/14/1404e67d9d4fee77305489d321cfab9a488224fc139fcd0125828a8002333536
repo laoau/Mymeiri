@@ -1,0 +1,54 @@
+package com.mymeiri.ui.fragment1;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+
+import com.mymeiri.R;
+
+/**
+ * ViewPager2 的动态页面 Fragment
+ * 每个页面显示一个标题和内容，支持通过 Bundle 传参
+ */
+public class PageFragment extends Fragment {
+
+    private static final String ARG_TITLE = "page_title";
+    private static final String ARG_CONTENT = "page_content";
+
+    private TextView tvTitle;
+    private TextView tvContent;
+
+    public static PageFragment newInstance(String title, String content) {
+        Bundle args = new Bundle();
+        args.putString(ARG_TITLE, title);
+        args.putString(ARG_CONTENT, content);
+        PageFragment fragment = new PageFragment();
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             ViewGroup container, Bundle savedInstanceState) {
+        View root = inflater.inflate(R.layout.fragment_page, container, false);
+        tvTitle = root.findViewById(R.id.tv_page_title);
+        tvContent = root.findViewById(R.id.tv_page_content);
+
+        Bundle args = getArguments();
+        if (args != null) {
+            tvTitle.setText(args.getString(ARG_TITLE, "页面"));
+            tvContent.setText(args.getString(ARG_CONTENT, "内容"));
+        }
+        return root;
+    }
+
+    public void updateContent(String title, String content) {
+        if (tvTitle != null) tvTitle.setText(title);
+        if (tvContent != null) tvContent.setText(content);
+    }
+}

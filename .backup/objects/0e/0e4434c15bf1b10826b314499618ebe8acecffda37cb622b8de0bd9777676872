@@ -1,0 +1,140 @@
+package com.mymeiri.rule;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputLayout;
+import com.mymeiri.R;
+
+public class EditRuleDialog extends BottomSheetDialogFragment {
+
+    public interface OnSaveListener {
+        void onSave(CrawlRule rule);
+    }
+
+    private CrawlRule existingRule;
+    private OnSaveListener listener;
+
+    public static EditRuleDialog newInstance(CrawlRule rule, OnSaveListener listener) {
+        EditRuleDialog dialog = new EditRuleDialog();
+        dialog.existingRule = rule;
+        dialog.listener = listener;
+        return dialog;
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        View view = inflater.inflate(R.layout.dialog_edit_rule, container, false);
+
+        EditText etName = view.findViewById(R.id.et_rule_name);
+        EditText etUrl = view.findViewById(R.id.et_rule_url);
+        EditText etItemSelector = view.findViewById(R.id.et_item_selector);
+        EditText etTitleSelector = view.findViewById(R.id.et_title_selector);
+        EditText etLinkSelector = view.findViewById(R.id.et_link_selector);
+        EditText etImageSelector = view.findViewById(R.id.et_image_selector);
+        EditText etTimeSelector = view.findViewById(R.id.et_time_selector);
+        EditText etSummarySelector = view.findViewById(R.id.et_summary_selector);
+        AutoCompleteTextView etInterval = view.findViewById(R.id.et_interval);
+        EditText etTargetTab = view.findViewById(R.id.et_target_tab);
+        MaterialButton btnSave = view.findViewById(R.id.btn_save_rule);
+        MaterialButton btnCancel = view.findViewById(R.id.btn_cancel_rule);
+
+        // 间隔时间下拉选项
+        String[] intervals = {"手动", "15分钟", "30分钟", "1小时", "6小时", "12小时", "每天"};
+        ArrayAdapter<String> intervalAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_dropdown_item_1line, intervals);
+        etInterval.setAdapter(intervalAdapter);
+
+        // 编辑模式时填充数据
+        if (existingRule != null) {
+            etName.setText(existingRule.getName());
+            etUrl.setText(existingRule.getUrl());
+            etItemSelector.setText(existingRule.getItemSelector());
+            etTitleSelector.setText(existingRule.getTitleSelector());
+            etLinkSelector.setText(existingRule.getLinkSelector());
+            etImageSelector.setText(existingRule.getImageSelector());
+            etTimeSelector.setText(existingRule.getTimeSelector());
+            etSummarySelector.setText(existingRule.getSummarySelector());
+            etTargetTab.setText(existingRule.getTargetTab());
+
+            int min = existingRule.getIntervalMinutes();
+            if (min == 0) etInterval.setText("手动", false);
+            else if (min == 15) etInterval.setText("15分钟", false);
+            else if (min == 30) etInterval.setText("30分钟", false);
+            else if (min == 60) etInterval.setText("1小时", false);
+            else if (min == 360) etInterval.setText("6小时", false);
+            else if (min == 720) etInterval.setText("12小时", false);
+            else if (min == 1440) etInterval.setText("每天", false);
+        }
+
+        btnSave.setOnClickListener(v -> {
+            String name = etName.getText().toString().trim();
+            String url = etUrl.getText().toString().trim();
+            String itemSelector = etItemSelector.getText().toString().trim();
+            String titleSelector = etTitleSelector.getText().toString().trim();
+            String linkSelector = etLinkSelector.getText().toString().trim();
+            String imageSelector = etImageSelector.getText().toString().trim();
+            String timeSelector = etTimeSelector.getText().toString().trim();
+            String summarySelector = etSummarySelector.getText().toString().trim();
+            String intervalText = etInterval.getText().toString().trim();
+            String targetTab = etTargetTab.getText().toString().trim();
+
+            // 校验必填字段
+            if (name.isEmpty() || url.isEmpty() || itemSelector.isEmpty()
+                    || titleSelector.isEmpty() || linkSelector.isEmpty()) {
+                Toast.makeText(getContext(), "请填写名称、URL、列表选择器、标题选择器、链接选择器", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int intervalMinutes;
+            switch (intervalText) {
+                case "15分钟": intervalMinutes = 15; break;
+                case "30分钟": intervalMinutes = 30; break;
+                case "1小时": intervalMinutes = 60; break;
+                case "6小时": intervalMinutes = 360; break;
+                case "12小时": intervalMinutes = 720; break;
+                case "每天": intervalMinutes = 1440; break;
+                default: intervalMinutes = 0;
+            }
+
+            CrawlRule rule;
+            if (existingRule != null) {
+                rule = existingRule;
+                rule.setName(name);
+                rule.setUrl(url);
+                rule.setItemSelector(itemSelector);
+                rule.setTitleSelector(titleSelector);
+                rule.setLinkSelector(linkSelector);
+                rule.setImageSelector(imageSelector);
+                rule.setTimeSelector(timeSelector);
+                rule.setSummarySelector(summarySelector);
+                rule.setIntervalMinutes(intervalMinutes);
+                rule.setTargetTab(targetTab);
+            } else {
+                rule = new CrawlRule(name, url, itemSelector, titleSelector,
+                        linkSelector, imageSelector, timeSelector,
+                        summarySelector, intervalMinutes, targetTab);
+            }
+
+            if (listener != null) listener.onSave(rule);
+            dismiss();
+        });
+
+        btnCancel.setOnClickListener(v -> dismiss());
+
+        return view;
+    }
+}

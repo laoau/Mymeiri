@@ -1,0 +1,106 @@
+package com.mymeiri.ui.fragment1;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Fragment1ViewModel extends ViewModel {
+
+    private final MutableLiveData<List<PageItem>> pageList = new MutableLiveData<>(new ArrayList<>());
+
+    public LiveData<List<PageItem>> getPageList() {
+        return pageList;
+    }
+
+    /**
+     * 添加一个新闻列表页面
+     */
+    public void addPage(String title, List<NewsItem> newsList) {
+        List<PageItem> list = pageList.getValue();
+        if (list != null) {
+            list.add(new PageItem(title, newsList));
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    /**
+     * 在指定位置插入新闻列表页面
+     */
+    public void addPage(int position, String title, List<NewsItem> newsList) {
+        List<PageItem> list = pageList.getValue();
+        if (list != null && position >= 0 && position <= list.size()) {
+            list.add(position, new PageItem(title, newsList));
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    /**
+     * 移除指定位置的页面
+     */
+    public void removePage(int position) {
+        List<PageItem> list = pageList.getValue();
+        if (list != null && position >= 0 && position < list.size()) {
+            list.remove(position);
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    /**
+     * 移除所有页面
+     */
+    public void clearAll() {
+        pageList.setValue(new ArrayList<>());
+    }
+
+    /**
+     * 初始化默认页面（带示例新闻数据）
+     */
+    public void initDefaultPages() {
+        List<PageItem> list = pageList.getValue();
+        if (list != null && list.isEmpty()) {
+            // 首页 - 推荐新闻
+            List<NewsItem> news1 = new ArrayList<>();
+            news1.add(new NewsItem("Mymeiri 项目正式发布", "",
+                    "2025-01-15 10:30", "本项目是一个基于 Android 的新闻浏览应用，支持动态添加页面和新闻列表。"));
+            news1.add(new NewsItem("ViewPager2 动态页面介绍", "",
+                    "2025-01-15 09:00", "ViewPager2 支持动态添加/移除页面，结合 TabLayout 实现流畅的滑动切换体验。"));
+            news1.add(new NewsItem("Material Design 3 主题", "",
+                    "2025-01-14 16:45", "淡绿色主题，使用 Material 3 设计规范，支持浅色/深色模式自动切换。"));
+            list.add(new PageItem("推荐", news1));
+
+            // 第二页 - 技术
+            List<NewsItem> news2 = new ArrayList<>();
+            news2.add(new NewsItem("OkHttp 网络请求库", "",
+                    "2025-01-14 14:20", "OkHttp 是一个高效的 HTTP 客户端，支持同步/异步请求、连接池、GZIP 压缩等特性。"));
+            news2.add(new NewsItem("Jsoup HTML 解析", "",
+                    "2025-01-13 11:30", "Jsoup 可以解析 HTML 文档，提取所需数据，是 Android 爬虫的常用工具。"));
+            list.add(new PageItem("技术", news2));
+
+            // 第三页 - 关于
+            List<NewsItem> news3 = new ArrayList<>();
+            news3.add(new NewsItem("关于 Mymeiri", "",
+                    "2025-01-12 08:00", "Mymeiri 是一个集合了 ViewPager2、OkHttp、Jsoup、Gson 等框架的 Android 示例项目。"));
+            news3.add(new NewsItem("使用说明", "",
+                    "2025-01-11 20:15", "点击右上角 + 号可以动态添加新页面。每个页面显示一个新闻列表。"));
+            list.add(new PageItem("关于", news3));
+
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    public static class PageItem {
+        private String title;
+        private List<NewsItem> newsList;
+
+        public PageItem(String title, List<NewsItem> newsList) {
+            this.title = title;
+            this.newsList = newsList;
+        }
+
+        public String getTitle() { return title; }
+        public List<NewsItem> getNewsList() { return newsList; }
+    }
+}

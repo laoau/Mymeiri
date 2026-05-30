@@ -1,0 +1,82 @@
+package com.mymeiri.rule;
+
+/**
+ * 爬虫规则数据模型 - 纯 POJO，通过 Gson 序列化
+ */
+public class CrawlRule {
+
+    private int id;
+    private String name;
+    private String url;
+    private String itemSelector;
+    private String titleSelector;
+    private String linkSelector;
+    private String imageSelector;
+    private String timeSelector;
+    private String summarySelector;
+    /** "css" 或 "xpath" */
+    private String selectorType = "css";
+    private int intervalMinutes;
+    private boolean enabled;
+    private long lastRunTime;
+    private String targetTab;
+
+    public CrawlRule() {}
+
+    public CrawlRule(String name, String url, String itemSelector, String titleSelector,
+                     String linkSelector, String imageSelector, String timeSelector,
+                     String summarySelector, int intervalMinutes, String targetTab) {
+        this.name = name;
+        this.url = url;
+        this.itemSelector = itemSelector;
+        this.titleSelector = titleSelector;
+        this.linkSelector = linkSelector;
+        this.imageSelector = imageSelector;
+        this.timeSelector = timeSelector;
+        this.summarySelector = summarySelector;
+        this.intervalMinutes = intervalMinutes;
+        this.targetTab = targetTab;
+        this.enabled = false;
+        this.lastRunTime = 0;
+    }
+
+    // getter / setter
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getUrl() { return url; }
+    public void setUrl(String url) { this.url = url; }
+
+    public String getItemSelector() { return itemSelector; }
+    public void setItemSelector(String itemSelector) { this.itemSelector = itemSelector; }
+
+    public String getTitleSelector() { return titleSelector; }
+    public void setTitleSelector(String titleSelector) { this.titleSelector = titleSelector; }
+
+    public String getLinkSelector() { return linkSelector; }
+    public void setLinkSelector(String linkSelector) { this.linkSelector = linkSelector; }
+
+    public String getImageSelector() { return imageSelector; }
+    public void setImageSelector(String imageSelector) { this.imageSelector = imageSelector; }
+
+    public String getTimeSelector() { return timeSelector; }
+    public void setTimeSelector(String timeSelector) { this.timeSelector = timeSelector; }
+
+    public String getSummarySelector() { return summarySelector; }
+    public void setSummarySelector(String summarySelector) { this.summarySelector = summarySelector; }
+
+    public int getIntervalMinutes() { return intervalMinutes; }
+    public void setIntervalMinutes(int intervalMinutes) { this.intervalMinutes = intervalMinutes; }
+
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public long getLastRunTime() { return lastRunTime; }
+    public void setLastRunTime(long lastRunTime) { this.lastRunTime = lastRunTime; }
+
+    public String getTargetTab() { return targetTab; }
+    public void setTargetTab(String targetTab) { this.targetTab = targetTab; }
+}

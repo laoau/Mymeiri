@@ -1,0 +1,273 @@
+package com.mymeiri.rule;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.mymeiri.R;
+import com.mymeiri.rule.executor.CrawlExecutor;
+
+public class EditRuleDialog extends BottomSheetDialogFragment {
+
+    public interface OnSaveListener {
+        void onSave(CrawlRule rule);
+    }
+
+    private CrawlRule existingRule;
+    private OnSaveListener listener;
+
+    // 当前选择器类型
+    private String currentSelectorType = "css";
+
+    public static EditRuleDialog newInstance(CrawlRule rule, OnSaveListener listener) {
+        EditRuleDialog dialog = new EditRuleDialog();
+        dialog.existingRule = rule;
+        dialog.listener = listener;
+        return dialog;
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        View view = inflater.inflate(R.layout.dialog_edit_rule, container, false);
+
+        EditText etName = view.findViewById(R.id.et_rule_name);
+        EditText etUrl = view.findViewById(R.id.et_rule_url);
+        EditText etItemSelector = view.findViewById(R.id.et_item_selector);
+        EditText etTitleSelector = view.findViewById(R.id.et_title_selector);
+        EditText etLinkSelector = view.findViewById(R.id.et_link_selector);
+        EditText etImageSelector = view.findViewById(R.id.et_image_selector);
+        EditText etTimeSelector = view.findViewById(R.id.et_time_selector);
+        EditText etSummarySelector = view.findViewById(R.id.et_summary_selector);
+        AutoCompleteTextView etInterval = view.findViewById(R.id.et_interval);
+        EditText etTargetTab = view.findViewById(R.id.et_target_tab);
+
+        Chip chipCss = view.findViewById(R.id.chip_css);
+        Chip chipXpath = view.findViewById(R.id.chip_xpath);
+        TextView tvHelpTitle = view.findViewById(R.id.tv_help_title);
+        TextView tvHelpContent = view.findViewById(R.id.tv_help_content);
+        MaterialButton btnDebug = view.findViewById(R.id.btn_debug_selector);
+        MaterialButton btnSave = view.findViewById(R.id.btn_save_rule);
+        MaterialButton btnCancel = view.findViewById(R.id.btn_cancel_rule);
+
+        // 1. 帮助示例 - 初始 + Chip 切换
+        updateHelpContent("css", tvHelpTitle, tvHelpContent);
+
+        chipCss.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked) {
+                chipXpath.setChecked(false);
+                currentSelectorType = "css";
+                updateHelpContent("css", tvHelpTitle, tvHelpContent);
+                // 更新 placeholder
+                etItemSelector.setHint(".news-list > .item");
+                etTitleSelector.setHint("h2.title / h3 a");
+                etLinkSelector.setHint("a");
+                etImageSelector.setHint("img（可选）");
+                etTimeSelector.setHint(".time（可选）");
+                etSummarySelector.setHint(".desc（可选）");
+            }
+        });
+
+        chipXpath.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked) {
+                chipCss.setChecked(false);
+                currentSelectorType = "xpath";
+                updateHelpContent("xpath", tvHelpTitle, tvHelpContent);
+                etItemSelector.setHint("//div[@class='item']");
+                etTitleSelector.setHint(".//h2[@class='title']");
+                etLinkSelector.setHint(".//a/@href");
+                etImageSelector.setHint(".//img/@src（可选）");
+                etTimeSelector.setHint(".//span[@class='time']（可选）");
+                etSummarySelector.setHint(".//p[@class='desc']（可选）");
+            }
+        });
+
+        // 2. 间隔下拉
+        String[] intervals = {"手动", "15分钟", "30分钟", "1小时", "6小时", "12小时", "每天"};
+        ArrayAdapter<String> intervalAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_dropdown_item_1line, intervals);
+        etInterval.setAdapter(intervalAdapter);
+
+        // 3. 编辑模式预填数据
+        if (existingRule != null) {
+            etName.setText(existingRule.getName());
+            etUrl.setText(existingRule.getUrl());
+            etItemSelector.setText(existingRule.getItemSelector());
+            etTitleSelector.setText(existingRule.getTitleSelector());
+            etLinkSelector.setText(existingRule.getLinkSelector());
+            etImageSelector.setText(existingRule.getImageSelector());
+            etTimeSelector.setText(existingRule.getTimeSelector());
+            etSummarySelector.setText(existingRule.getSummarySelector());
+            etTargetTab.setText(existingRule.getTargetTab());
+
+            // 选择器类型
+            String st = existingRule.getSelectorType();
+            if ("xpath".equals(st)) {
+                chipXpath.setChecked(true);
+            } else {
+                chipCss.setChecked(true);
+            }
+
+            int min = existingRule.getIntervalMinutes();
+            if (min == 0) etInterval.setText("手动", false);
+            else if (min == 15) etInterval.setText("15分钟", false);
+            else if (min == 30) etInterval.setText("30分钟", false);
+            else if (min == 60) etInterval.setText("1小时", false);
+            else if (min == 360) etInterval.setText("6小时", false);
+            else if (min == 720) etInterval.setText("12小时", false);
+            else if (min == 1440) etInterval.setText("每天", false);
+        }
+
+        // 4. 调试按钮
+        btnDebug.setOnClickListener(v -> {
+            String url = etUrl.getText().toString().trim();
+            String itemSelector = etItemSelector.getText().toString().trim();
+            String titleSelector = etTitleSelector.getText().toString().trim();
+
+            if (url.isEmpty() || itemSelector.isEmpty() || titleSelector.isEmpty()) {
+                Toast.makeText(getContext(), "请至少填写 URL、列表选择器、标题选择器", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            Toast.makeText(getContext(), "正在调试，请稍候...", Toast.LENGTH_SHORT).show();
+
+            CrawlExecutor.debug(url, currentSelectorType, itemSelector, titleSelector,
+                    new CrawlExecutor.DebugCallback() {
+                        @Override
+                        public void onResult(java.util.List<String> previewItems) {
+                            requireActivity().runOnUiThread(() -> {
+                                StringBuilder sb = new StringBuilder("✅ 匹配到 " + previewItems.size() + " 条（前10条预览）:\n\n");
+                                for (String item : previewItems) {
+                                    sb.append(item).append("\n");
+                                }
+                                Toast.makeText(getContext(), sb.toString(), Toast.LENGTH_LONG).show();
+                            });
+                        }
+
+                        @Override
+                        public void onError(String errorMessage) {
+                            requireActivity().runOnUiThread(() -> {
+                                Toast.makeText(getContext(), "❌ " + errorMessage, Toast.LENGTH_LONG).show();
+                            });
+                        }
+                    });
+        });
+
+        // 5. 保存按钮
+        btnSave.setOnClickListener(v -> {
+            String name = etName.getText().toString().trim();
+            String url = etUrl.getText().toString().trim();
+            String itemSelector = etItemSelector.getText().toString().trim();
+            String titleSelector = etTitleSelector.getText().toString().trim();
+            String linkSelector = etLinkSelector.getText().toString().trim();
+            String imageSelector = etImageSelector.getText().toString().trim();
+            String timeSelector = etTimeSelector.getText().toString().trim();
+            String summarySelector = etSummarySelector.getText().toString().trim();
+            String intervalText = etInterval.getText().toString().trim();
+            String targetTab = etTargetTab.getText().toString().trim();
+
+            if (name.isEmpty() || url.isEmpty() || itemSelector.isEmpty()
+                    || titleSelector.isEmpty() || linkSelector.isEmpty()) {
+                Toast.makeText(getContext(), "请填写名称、URL、列表选择器、标题选择器、链接选择器", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int intervalMinutes;
+            switch (intervalText) {
+                case "15分钟": intervalMinutes = 15; break;
+                case "30分钟": intervalMinutes = 30; break;
+                case "1小时": intervalMinutes = 60; break;
+                case "6小时": intervalMinutes = 360; break;
+                case "12小时": intervalMinutes = 720; break;
+                case "每天": intervalMinutes = 1440; break;
+                default: intervalMinutes = 0;
+            }
+
+            CrawlRule rule;
+            if (existingRule != null) {
+                rule = existingRule;
+                rule.setName(name);
+                rule.setUrl(url);
+                rule.setItemSelector(itemSelector);
+                rule.setTitleSelector(titleSelector);
+                rule.setLinkSelector(linkSelector);
+                rule.setImageSelector(imageSelector);
+                rule.setTimeSelector(timeSelector);
+                rule.setSummarySelector(summarySelector);
+                rule.setIntervalMinutes(intervalMinutes);
+                rule.setTargetTab(targetTab);
+                rule.setSelectorType(currentSelectorType);
+            } else {
+                rule = new CrawlRule(name, url, itemSelector, titleSelector,
+                        linkSelector, imageSelector, timeSelector,
+                        summarySelector, intervalMinutes, targetTab);
+                rule.setSelectorType(currentSelectorType);
+            }
+
+            if (listener != null) listener.onSave(rule);
+            dismiss();
+        });
+
+        btnCancel.setOnClickListener(v -> dismiss());
+
+        return view;
+    }
+
+    /** 更新帮助内容 */
+    private void updateHelpContent(String type, TextView title, TextView content) {
+        if ("xpath".equals(type)) {
+            title.setText("📖 用法与示例（XPath）");
+            content.setText(
+                    "列表项 (itemSelector):\n" +
+                    "  //div[@class='news-item']\n" +
+                    "  选取所有 class='news-item' 的 div\n\n" +
+                    "标题 (titleSelector):\n" +
+                    "  .//h2[@class='title']\n" +
+                    "  在列表项内查找 h2.title 的文本\n\n" +
+                    "链接 (linkSelector):\n" +
+                    "  .//a/@href\n" +
+                    "  在列表项内取 a 标签的 href 属性\n\n" +
+                    "图片 (imageSelector):\n" +
+                    "  .//img/@src\n" +
+                    "  在列表项内取 img 标签的 src 属性\n\n" +
+                    "时间 / 摘要:\n" +
+                    "  .//span[@class='time']\n" +
+                    "  .//p[@class='desc']\n\n" +
+                    "💡提示：以 .// 开头表示相对路径"
+            );
+        } else {
+            title.setText("📖 用法与示例（CSS）");
+            content.setText(
+                    "列表项 (itemSelector):\n" +
+                    "  .news-item, div.article, ul > li\n" +
+                    "  选取所有匹配该选择器的元素作为列表项\n\n" +
+                    "标题 (titleSelector):\n" +
+                    "  h2.title, h3 a, .entry-title\n" +
+                    "  在列表项内查找标题\n\n" +
+                    "链接 (linkSelector):\n" +
+                    "  a, a[href]\n" +
+                    "  取第一个 a 标签的 href 属性\n\n" +
+                    "图片 (imageSelector):\n" +
+                    "  img, .thumbnail img\n" +
+                    "  取 img 标签的 src 属性（可选）\n\n" +
+                    "时间 / 摘要:\n" +
+                    "  .time, .date, .meta\n" +
+                    "  .desc, .summary, p\n\n" +
+                    "💡提示：使用浏览器 F12 检查元素，右键 Copy→Selector"
+            );
+        }
+    }
+}

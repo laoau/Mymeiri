@@ -1,0 +1,31 @@
+package com.mymeiri.ui.fragment1;
+
+/**
+ * 新闻列表数据模型
+ */
+public class NewsItem {
+    private String title;
+    private String imageUrl;  // 图片URL（可空，使用占位图）
+    private String time;      // 发布时间
+    private String summary;   // 简介
+    private String detailUrl; // 详情页URL（用于爬虫和跳转）
+
+    public NewsItem(String title, String imageUrl, String time, String summary, String detailUrl) {
+        this.title = title;
+        this.imageUrl = imageUrl;
+        this.time = time;
+        this.summary = summary;
+        this.detailUrl = detailUrl;
+    }
+
+    public NewsItem(String title, String imageUrl, String time, String summary) {
+        this(title, imageUrl, time, summary, null);
+    }
+
+    public String getTitle() { return title; }
+    public String getImageUrl() { return imageUrl; }
+    public String getTime() { return time; }
+    public String getSummary() { return summary; }
+    public String getDetailUrl() { return detailUrl; }
+    public void setDetailUrl(String detailUrl) { this.detailUrl = detailUrl; }
+}

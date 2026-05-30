@@ -1,0 +1,118 @@
+package com.mymeiri.rule;
+
+import androidx.room.ColumnInfo;
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
+
+/**
+ * 爬虫规则数据模型
+ */
+@Entity(tableName = "crawl_rules")
+public class CrawlRule {
+
+    @PrimaryKey(autoGenerate = true)
+    private int id;
+
+    /** 规则名称 */
+    private String name;
+
+    /** 目标网址 */
+    private String url;
+
+    /** 列表项选择器（如 .news-item） */
+    @ColumnInfo(name = "item_selector")
+    private String itemSelector;
+
+    /** 标题选择器 */
+    @ColumnInfo(name = "title_selector")
+    private String titleSelector;
+
+    /** 详情链接选择器 */
+    @ColumnInfo(name = "link_selector")
+    private String linkSelector;
+
+    /** 图片选择器（可选） */
+    @ColumnInfo(name = "image_selector")
+    private String imageSelector;
+
+    /** 时间选择器（可选） */
+    @ColumnInfo(name = "time_selector")
+    private String timeSelector;
+
+    /** 摘要选择器（可选） */
+    @ColumnInfo(name = "summary_selector")
+    private String summarySelector;
+
+    /** 抓取间隔（分钟），0表示手动 */
+    @ColumnInfo(name = "interval_minutes")
+    private int intervalMinutes;
+
+    /** 是否启用自动抓取 */
+    private boolean enabled;
+
+    /** 上次运行时间（时间戳） */
+    @ColumnInfo(name = "last_run_time")
+    private long lastRunTime;
+
+    /** 目标Tab名称（存入Fragment1的哪个Tab） */
+    @ColumnInfo(name = "target_tab")
+    private String targetTab;
+
+    // 构造函数
+    public CrawlRule(String name, String url, String itemSelector, String titleSelector,
+                     String linkSelector, String imageSelector, String timeSelector,
+                     String summarySelector, int intervalMinutes, String targetTab) {
+        this.name = name;
+        this.url = url;
+        this.itemSelector = itemSelector;
+        this.titleSelector = titleSelector;
+        this.linkSelector = linkSelector;
+        this.imageSelector = imageSelector;
+        this.timeSelector = timeSelector;
+        this.summarySelector = summarySelector;
+        this.intervalMinutes = intervalMinutes;
+        this.targetTab = targetTab;
+        this.enabled = false;
+        this.lastRunTime = 0;
+    }
+
+    // getter / setter
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getUrl() { return url; }
+    public void setUrl(String url) { this.url = url; }
+
+    public String getItemSelector() { return itemSelector; }
+    public void setItemSelector(String itemSelector) { this.itemSelector = itemSelector; }
+
+    public String getTitleSelector() { return titleSelector; }
+    public void setTitleSelector(String titleSelector) { this.titleSelector = titleSelector; }
+
+    public String getLinkSelector() { return linkSelector; }
+    public void setLinkSelector(String linkSelector) { this.linkSelector = linkSelector; }
+
+    public String getImageSelector() { return imageSelector; }
+    public void setImageSelector(String imageSelector) { this.imageSelector = imageSelector; }
+
+    public String getTimeSelector() { return timeSelector; }
+    public void setTimeSelector(String timeSelector) { this.timeSelector = timeSelector; }
+
+    public String getSummarySelector() { return summarySelector; }
+    public void setSummarySelector(String summarySelector) { this.summarySelector = summarySelector; }
+
+    public int getIntervalMinutes() { return intervalMinutes; }
+    public void setIntervalMinutes(int intervalMinutes) { this.intervalMinutes = intervalMinutes; }
+
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public long getLastRunTime() { return lastRunTime; }
+    public void setLastRunTime(long lastRunTime) { this.lastRunTime = lastRunTime; }
+
+    public String getTargetTab() { return targetTab; }
+    public void setTargetTab(String targetTab) { this.targetTab = targetTab; }
+}

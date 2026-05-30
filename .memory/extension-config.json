@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "autoInjectPromptMemory": true,
+  "autoRewriteHashMemory": true,
+  "autoCaptureToolEvents": true,
+  "autoSaveCheckpoints": true,
+  "autoDetectDurableMemory": true,
+  "autoSaveTrapLessons": true,
+  "showStatusIndicator": true,
+  "captureHookDebug": true
+}

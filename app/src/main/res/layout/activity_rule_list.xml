@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface">
+
+    <!-- 主内容区 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Toolbar -->
+        <LinearLayout
+            android:id="@+id/toolbar_rule"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@color/primary"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:elevation="4dp">
+
+            <TextView
+                android:id="@+id/btn_back"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:text="@string/rule_title"
+                android:textColor="@color/on_primary"
+                android:textSize="18sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_toolbar_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingStart="16dp"
+                android:text="@string/rule_title"
+                android:textColor="@color/on_primary"
+                android:textSize="18sp" />
+
+            <!-- 搜索按钮 -->
+            <ImageButton
+                android:id="@+id/btn_search"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:src="@drawable/ic_search"
+                android:contentDescription="搜索"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:tint="@color/on_primary"
+                android:scaleType="center"
+                android:padding="12dp" />
+
+            <!-- 导入按钮 -->
+            <ImageButton
+                android:id="@+id/btn_import"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:src="@drawable/ic_file_download"
+                android:contentDescription="导入"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:tint="@color/on_primary"
+                android:scaleType="center"
+                android:padding="12dp" />
+
+            <!-- 导出按钮 -->
+            <ImageButton
+                android:id="@+id/btn_export"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:src="@drawable/ic_file_upload"
+                android:contentDescription="导出"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:tint="@color/on_primary"
+                android:scaleType="center"
+                android:padding="12dp" />
+
+        </LinearLayout>
+
+        <!-- 搜索条（初始隐藏） -->
+        <LinearLayout
+            android:id="@+id/search_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:background="@color/surface_variant"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/et_search"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_edit_text"
+                android:paddingHorizontal="12dp"
+                android:textSize="14sp"
+                android:hint="@string/rule_search_hint"
+                android:inputType="text" />
+
+            <ImageButton
+                android:id="@+id/btn_search_close"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@drawable/ic_close"
+                android:contentDescription="关闭搜索"
+                android:padding="10dp"
+                android:tint="@color/primary_dark"
+                android:background="?attr/selectableItemBackgroundBorderless" />
+
+        </LinearLayout>
+
+        <!-- RecyclerView -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler_rules"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingTop="8dp"
+            android:paddingBottom="80dp" />
+
+    </LinearLayout>
+
+    <!-- 空状态 -->
+    <LinearLayout
+        android:id="@+id/layout_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:src="@drawable/ic_language"
+            android:contentDescription="爬虫"
+            android:scaleType="center"
+            android:padding="12dp"
+            android:tint="@color/outline" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.5"
+            android:text="@string/rule_empty"
+            android:textColor="@color/nav_unselected"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+
+    <!-- FAB -->
+    <ImageButton
+        android:id="@+id/fab_add_rule"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:backgroundTint="@color/primary"
+        android:contentDescription="@string/rule_add"
+        android:elevation="6dp"
+        android:padding="16dp"
+        android:src="@android:drawable/ic_input_add"
+        android:tint="@color/on_primary" />
+
+</FrameLayout>

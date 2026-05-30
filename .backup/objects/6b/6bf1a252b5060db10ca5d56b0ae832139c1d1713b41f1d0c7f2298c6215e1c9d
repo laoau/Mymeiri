@@ -1,0 +1,33 @@
+package com.mymeiri.rule;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Dao;
+import androidx.room.Delete;
+import androidx.room.Insert;
+import androidx.room.OnConflictStrategy;
+import androidx.room.Query;
+import androidx.room.Update;
+
+import java.util.List;
+
+@Dao
+public interface RuleDao {
+
+    @Query("SELECT * FROM crawl_rules ORDER BY id DESC")
+    LiveData<List<CrawlRule>> getAllRules();
+
+    @Query("SELECT * FROM crawl_rules WHERE id = :id")
+    CrawlRule getRuleById(int id);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    long insert(CrawlRule rule);
+
+    @Update
+    void update(CrawlRule rule);
+
+    @Delete
+    void delete(CrawlRule rule);
+
+    @Query("DELETE FROM crawl_rules")
+    void deleteAll();
+}

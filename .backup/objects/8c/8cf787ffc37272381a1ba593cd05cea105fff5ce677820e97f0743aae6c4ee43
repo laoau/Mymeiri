@@ -1,0 +1,85 @@
+package com.mymeiri.ui.fragment1;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Fragment1ViewModel extends ViewModel {
+
+    private final MutableLiveData<List<PageItem>> pageList = new MutableLiveData<>(new ArrayList<>());
+
+    public LiveData<List<PageItem>> getPageList() {
+        return pageList;
+    }
+
+    /**
+     * 添加一个页面
+     */
+    public void addPage(String title, String content) {
+        List<PageItem> list = pageList.getValue();
+        if (list != null) {
+            list.add(new PageItem(title, content));
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    /**
+     * 在指定位置插入页面
+     */
+    public void addPage(int position, String title, String content) {
+        List<PageItem> list = pageList.getValue();
+        if (list != null && position >= 0 && position <= list.size()) {
+            list.add(position, new PageItem(title, content));
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    /**
+     * 移除指定位置的页面
+     */
+    public void removePage(int position) {
+        List<PageItem> list = pageList.getValue();
+        if (list != null && position >= 0 && position < list.size()) {
+            list.remove(position);
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    /**
+     * 移除所有页面
+     */
+    public void clearAll() {
+        pageList.setValue(new ArrayList<>());
+    }
+
+    /**
+     * 初始化默认页面
+     */
+    public void initDefaultPages() {
+        List<PageItem> list = pageList.getValue();
+        if (list != null && list.isEmpty()) {
+            list.add(new PageItem("首页", "欢迎使用 Mymeiri\n这是一个基于 ViewPager2 的动态页面应用"));
+            list.add(new PageItem("动态", "点击右下角 + 按钮可以动态添加新页面"));
+            list.add(new PageItem("设置", "可以左右滑动切换页面"));
+            pageList.setValue(new ArrayList<>(list));
+        }
+    }
+
+    public static class PageItem {
+        private String title;
+        private String content;
+
+        public PageItem(String title, String content) {
+            this.title = title;
+            this.content = content;
+        }
+
+        public String getTitle() { return title; }
+        public String getContent() { return content; }
+        public void setTitle(String title) { this.title = title; }
+        public void setContent(String content) { this.content = content; }
+    }
+}

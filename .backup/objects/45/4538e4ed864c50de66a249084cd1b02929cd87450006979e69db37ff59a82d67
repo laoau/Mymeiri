@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="@color/surface">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="爬虫规则"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="@color/primary_dark"
+        android:layout_marginBottom="16dp" />
+
+    <EditText
+        android:id="@+id/et_rule_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="规则名称（如: 科技新闻）"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_rule_url"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="目标网址 URL"
+        android:inputType="textUri"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_item_selector"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="列表项选择器（如: .news-item）"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_title_selector"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="标题选择器（如: h2.title）"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_link_selector"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="详情链接选择器（如: a）"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_image_selector"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="图片选择器（可选，如: img）"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_time_selector"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="时间选择器（可选，如: .time）"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_summary_selector"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="摘要选择器（可选，如: .desc）"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <AutoCompleteTextView
+        android:id="@+id/et_interval"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="抓取间隔"
+        android:inputType="none"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/et_target_tab"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="目标Tab名称（存入新闻页的哪个标签）"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/bg_edit_text"
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cancel_rule"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="取消"
+            android:layout_marginEnd="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_save_rule"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="保存"
+            android:backgroundTint="@color/primary" />
+
+    </LinearLayout>
+
+</LinearLayout>

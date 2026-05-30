@@ -1,0 +1,86 @@
+package com.mymeiri.rule;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 规则数据管理 - 基于 SharedPreferences + Gson
+ * 避免了 Room 在 Android 终端编译时的 SQLite 库兼容问题
+ */
+public class RuleViewModel {
+
+    private static final String PREFS_NAME = "crawl_rules";
+    private static final String KEY_RULES = "rules_list";
+
+    private SharedPreferences prefs;
+    private Gson gson;
+    private MutableLiveData<List<CrawlRule>> rulesLiveData;
+
+    public RuleViewModel(Context context) {
+        prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        gson = new Gson();
+        rulesLiveData = new MutableLiveData<>();
+        loadRules();
+    }
+
+    public LiveData<List<CrawlRule>> getAllRules() {
+        return rulesLiveData;
+    }
+
+    /** 从 SharedPreferences 加载规则 */
+    private void loadRules() {
+        String json = prefs.getString(KEY_RULES, "[]");
+        List<CrawlRule> rules = gson.fromJson(json,
+                new TypeToken<List<CrawlRule>>(){}.getType());
+        if (rules == null) rules = new ArrayList<>();
+        rulesLiveData.setValue(rules);
+    }
+
+    /** 保存到 SharedPreferences */
+    private void saveRules(List<CrawlRule> rules) {
+        String json = gson.toJson(rules);
+        prefs.edit().putString(KEY_RULES, json).apply();
+        rulesLiveData.setValue(rules);
+    }
+
+    /** 插入新规则 */
+    public void insert(CrawlRule rule) {
+        List<CrawlRule> rules = new ArrayList<>(rulesLiveData.getValue());
+        // 生成自增 id
+        int maxId = 0;
+        for (CrawlRule r : rules) {
+            if (r.getId() > maxId) maxId = r.getId();
+        }
+        rule.setId(maxId + 1);
+        rules.add(rule);
+        saveRules(rules);
+    }
+
+    /** 更新规则 */
+    public void update(CrawlRule rule) {
+        List<CrawlRule> rules = new ArrayList<>(rulesLiveData.getValue());
+        for (int i = 0; i < rules.size(); i++) {
+            if (rules.get(i).getId() == rule.getId()) {
+                rules.set(i, rule);
+                break;
+            }
+        }
+        saveRules(rules);
+    }
+
+    /** 删除规则 */
+    public void delete(CrawlRule rule) {
+        List<CrawlRule> rules = new ArrayList<>(rulesLiveData.getValue());
+        rules.removeIf(r -> r.getId() == rule.getId());
+        saveRules(rules);
+    }
+}
