@@ -45,6 +45,8 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
     private OnSaveListener listener;
     /** 当前选择器类型："css" / "xpath" / "json" */
     private String currentSelectorType = "css";
+    /** 详情页选择器类型："css" / "xpath" / "json" */
+    private String currentDetailSelectorType = "css";
 
     /**
      * 创建 EditRuleDialog 实例
@@ -97,6 +99,10 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         EditText etDetailTime = view.findViewById(R.id.et_detail_time_selector);
         EditText etDetailImage = view.findViewById(R.id.et_detail_image_selector);
         EditText etDetailVideo = view.findViewById(R.id.et_detail_video_selector);
+        RadioButton rbDetailCss = view.findViewById(R.id.rb_detail_css);
+        RadioButton rbDetailXpath = view.findViewById(R.id.rb_detail_xpath);
+        RadioButton rbDetailJson = view.findViewById(R.id.rb_detail_json);
+        View layoutDetailSelectorType = view.findViewById(R.id.layout_detail_selector_type);
         EditText etRequestDelay = view.findViewById(R.id.et_request_delay);
         EditText etMaxResults = view.findViewById(R.id.et_max_results);
 
@@ -187,6 +193,25 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         rbXpath.setOnClickListener(selectorListener);
         rbJson.setOnClickListener(selectorListener);
 
+        // 详情页选择器类型切换
+        View.OnClickListener detailSelectorListener = v -> {
+            int id = v.getId();
+            rbDetailCss.setChecked(id == R.id.rb_detail_css);
+            rbDetailXpath.setChecked(id == R.id.rb_detail_xpath);
+            rbDetailJson.setChecked(id == R.id.rb_detail_json);
+
+            if (id == R.id.rb_detail_css) {
+                currentDetailSelectorType = "css";
+            } else if (id == R.id.rb_detail_xpath) {
+                currentDetailSelectorType = "xpath";
+            } else {
+                currentDetailSelectorType = "json";
+            }
+        };
+        rbDetailCss.setOnClickListener(detailSelectorListener);
+        rbDetailXpath.setOnClickListener(detailSelectorListener);
+        rbDetailJson.setOnClickListener(detailSelectorListener);
+
         // 内容为JSON复选框切换：CSS模式下切换帮助、提示和数组路径输入
         cbContentIsJson.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if ("css".equals(currentSelectorType)) {
@@ -259,6 +284,28 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 etDetailImage.setText(existingRule.getDetailImageSelector());
             if (existingRule.getDetailVideoSelector() != null)
                 etDetailVideo.setText(existingRule.getDetailVideoSelector());
+
+            // 详情页选择器类型预填
+            String detailType = existingRule.getDetailSelectorType();
+            if (detailType == null) {
+                detailType = existingRule.getSelectorType();
+            }
+            if ("xpath".equals(detailType)) {
+                rbDetailXpath.setChecked(true);
+                rbDetailCss.setChecked(false);
+                rbDetailJson.setChecked(false);
+                currentDetailSelectorType = "xpath";
+            } else if ("json".equals(detailType)) {
+                rbDetailJson.setChecked(true);
+                rbDetailCss.setChecked(false);
+                rbDetailXpath.setChecked(false);
+                currentDetailSelectorType = "json";
+            } else {
+                rbDetailCss.setChecked(true);
+                rbDetailXpath.setChecked(false);
+                rbDetailJson.setChecked(false);
+                currentDetailSelectorType = "css";
+            }
 
             // 详情页字符串截取预填
             if (existingRule.isDetailExtractEnabled()) {
@@ -423,6 +470,42 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                     });
         });
 
+        // 详情页调试按钮
+        Button btnDebugDetail = view.findViewById(R.id.btn_debug_detail);
+        EditText etDebugDetailUrl = view.findViewById(R.id.et_debug_detail_url);
+        btnDebugDetail.setOnClickListener(v -> {
+            String testUrl = etDebugDetailUrl.getText().toString().trim();
+            if (testUrl.isEmpty()) {
+                Toast.makeText(getContext(), "请先输入要调试的详情页 URL", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // 读取当前详情页配置
+            String detailVideo = etDetailVideo.getText().toString().trim();
+            String detailContent = etDetailContent.getText().toString().trim();
+            String detailTitle = etDetailTitle.getText().toString().trim();
+            String detailTime = etDetailTime.getText().toString().trim();
+            String detailImage = etDetailImage.getText().toString().trim();
+            String headersJson = etHeaders.getText().toString().trim();
+            boolean detailExtract = cbDetailExtract.isChecked();
+            String extractStart = detailExtract ? etDetailExtractStart.getText().toString().trim() : "";
+            String extractEnd = detailExtract ? etDetailExtractEnd.getText().toString().trim() : "";
+
+            Toast.makeText(getContext(), "正在调试详情页…", Toast.LENGTH_SHORT).show();
+
+            // 优先测试视频提取
+            if (!detailVideo.isEmpty()) {
+                debugDetailVideo(testUrl, detailVideo, currentDetailSelectorType,
+                        headersJson, detailExtract, extractStart, extractEnd);
+            } else if (!detailContent.isEmpty()) {
+                debugDetailContent(testUrl, detailContent, detailTitle, detailTime, detailImage,
+                        currentDetailSelectorType, headersJson, detailExtract, extractStart, extractEnd);
+            } else {
+                // 没有配任何选择器，显示提示
+                showDebugDetailResult("未配置任何详情页选择器", null);
+            }
+        });
+
         // 保存按钮
         btnSave.setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
@@ -469,6 +552,7 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
                 rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
                 rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
+                rule.setDetailSelectorType(currentDetailSelectorType);
                 rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
                 rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
                 rule.setDetailExtractEndDelimiter(cbDetailExtract.isChecked() ? etDetailExtractEnd.getText().toString().trim() : null);
@@ -496,6 +580,7 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
                 rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
                 rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
+                rule.setDetailSelectorType(currentDetailSelectorType);
                 rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
                 rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
                 rule.setDetailExtractEndDelimiter(cbDetailExtract.isChecked() ? etDetailExtractEnd.getText().toString().trim() : null);
@@ -607,6 +692,112 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                         "推荐优先使用！")
                 .setPositiveButton("知道了", null)
                 .show();
+    }
+
+    /** 打开媒体播放器（测试视频地址） */
+    private void openVideoPlayer(String url, String title) {
+        if (getActivity() == null) return;
+        android.content.Intent intent = new android.content.Intent(getActivity(),
+                com.mymeiri.AudioPlayerActivity.class);
+        intent.putExtra("audio_url", url);
+        intent.putExtra("audio_title", title);
+        getActivity().startActivity(intent);
+    }
+
+    /** 调试详情页视频提取 */
+    private void debugDetailVideo(String testUrl, String videoSelector, String selectorType,
+                                   String headersJson, boolean extractEnabled,
+                                   String extractStart, String extractEnd) {
+        CrawlExecutor.extractField(testUrl, selectorType, videoSelector,
+                headersJson.isEmpty() ? null : headersJson,
+                extractEnabled,
+                extractEnabled ? extractStart : null,
+                extractEnabled ? extractEnd : null,
+                new CrawlExecutor.OnFieldExtracted() {
+                    @Override
+                    public void onResult(String videoUrl) {
+                        if (getActivity() == null) return;
+                        getActivity().runOnUiThread(() -> {
+                            if (videoUrl != null && !videoUrl.isEmpty()) {
+                                showDebugDetailResult(
+                                        "✅ 视频地址提取成功\n\n" + videoUrl,
+                                        videoUrl);
+                            } else {
+                                showDebugDetailResult(
+                                        "❌ 未找到视频地址\n\n" +
+                                        "请检查：\n" +
+                                        "1. 选择器类型是否正确（CSS/XPath/JSON）\n" +
+                                        "2. 视频选择器路径是否正确\n" +
+                                        "3. 字符串截取标记是否正确", null);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        if (getActivity() == null) return;
+                        getActivity().runOnUiThread(() -> {
+                            showDebugDetailResult("❌ 视频提取失败\n\n" + errorMessage, null);
+                        });
+                    }
+                });
+    }
+
+    /** 调试详情页正文提取 */
+    private void debugDetailContent(String testUrl, String contentSelector,
+                                     String titleSelector, String timeSelector,
+                                     String imageSelector, String selectorType,
+                                     String headersJson, boolean extractEnabled,
+                                     String extractStart, String extractEnd) {
+        CrawlExecutor.extractDetail(testUrl, selectorType, contentSelector,
+                titleSelector, timeSelector, imageSelector,
+                extractEnabled,
+                extractEnabled ? extractStart : null,
+                extractEnabled ? extractEnd : null,
+                new CrawlExecutor.CallbackDetail() {
+                    @Override
+                    public void onSuccess(String cleanHtml) {
+                        if (getActivity() == null) return;
+                        getActivity().runOnUiThread(() -> {
+                            String preview = cleanHtml.length() > 1000
+                                    ? cleanHtml.substring(0, 1000) + "\n\n…（已截断，共 " + cleanHtml.length() + " 字符）"
+                                    : cleanHtml;
+                            showDebugDetailResult("✅ 正文提取成功\n\n" + preview, null);
+                        });
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        if (getActivity() == null) return;
+                        getActivity().runOnUiThread(() -> {
+                            showDebugDetailResult("❌ 正文提取失败\n\n" + error, null);
+                        });
+                    }
+                });
+    }
+
+    /** 展示详情页调试结果弹窗 */
+    private void showDebugDetailResult(String message, String videoUrl) {
+        if (getActivity() == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
+                .setTitle("详情页调试")
+                .setMessage(message)
+                .setPositiveButton("确定", null);
+        if (videoUrl != null && !videoUrl.isEmpty()) {
+            builder.setNeutralButton("▶ 播放测试", (d, w) -> {
+                openVideoPlayer(videoUrl, "详情页调试");
+            });
+            builder.setNegativeButton("复制地址", (d, w) -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                android.content.ClipData clip = android.content.ClipData.newPlainText("video_url", videoUrl);
+                if (cm != null) {
+                    cm.setPrimaryClip(clip);
+                    Toast.makeText(getContext(), "已复制到剪贴板", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        builder.show();
     }
 
     /** 弹出 Dialog 展示调试结果（完整字段） */

@@ -13,6 +13,7 @@ import com.mymeiri.NewsDetailActivity;
 import com.mymeiri.rule.executor.CrawlExecutor;
 import com.mymeiri.ui.fragment1.NewsItem;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -69,42 +70,50 @@ public class ContentTypeUtil {
         String title = item.getTitle();
         if (TextUtils.isEmpty(url)) return;
 
-        // B站视频：调 API 在 App 内直接播放
-        if (url.contains("bilibili.com/video/") || url.contains("b23.tv")) {
-            playBilibiliVideo(context, url, title, item.getDetailSelectors());
-            return;
-        }
-
-        // SPA 站点走系统浏览器
-        if (shouldOpenInBrowser(url)) {
-            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            return;
-        }
-
-        // 第一步：通过扩展名快速判断
-        if (isStreamByExtension(url)) {
-            openPlayer(context, url, title);
-            return;
-        }
-
-        // 第二步：检查是否有详情页视频选择器配置
         String selectorsJson = item.getDetailSelectors();
+
+        // 第 1 优先：用户配置了视频选择器 → 严格按用户规则执行
         if (selectorsJson != null && !selectorsJson.isEmpty()) {
             try {
                 JSONObject sel = new JSONObject(selectorsJson);
                 String videoSelector = sel.optString("video", "");
-                String selectorType = sel.optString("selectorType", "css");
-                String headersJson = sel.optString("headers", null);
                 if (!videoSelector.isEmpty()) {
+                    String selectorType = sel.optString("detailSelectorType", "");
+                    if (selectorType.isEmpty()) {
+                        selectorType = sel.optString("selectorType", "css");
+                    }
+                    String headersJson = sel.optString("headers", null);
+                    boolean extractEnabled = sel.optBoolean("extractEnabled", false);
+                    String extractStart = sel.optString("extractStart", null);
+                    String extractEnd = sel.optString("extractEnd", null);
                     Toast.makeText(context, "正在提取视频地址…", Toast.LENGTH_SHORT).show();
-                    extractAndPlay(context, url, title, selectorType, videoSelector, headersJson);
+                    extractAndPlay(context, url, title, selectorType, videoSelector, headersJson,
+                            extractEnabled, extractStart, extractEnd);
                     return;
                 }
             } catch (JSONException ignored) {
             }
         }
 
-        // 第三步：HEAD 请求检测 Content-Type
+        // 第 2 优先：B站特殊处理（仅当没配视频规则时）
+        if (url.contains("bilibili.com/video/") || url.contains("b23.tv")) {
+            playBilibiliVideo(context, url, title, selectorsJson);
+            return;
+        }
+
+        // 第 3 优先：SPA 站点走系统浏览器
+        if (shouldOpenInBrowser(url)) {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            return;
+        }
+
+        // 第 4 优先：流媒体扩展名直接播放
+        if (isStreamByExtension(url)) {
+            openPlayer(context, url, title);
+            return;
+        }
+
+        // 兜底：HEAD 请求检测 Content-Type
         Toast.makeText(context, "正在识别链接类型…", Toast.LENGTH_SHORT).show();
         Handler mainHandler = new Handler(Looper.getMainLooper());
         executor.execute(() -> {
@@ -119,16 +128,23 @@ public class ContentTypeUtil {
         });
     }
 
-    /** B站 App 内播放：调 API 获取真实 mp4 地址 */
+    /** B站 App 内播放：调 API 获取真实 mp4 地址（支持 BV 号和 AV 号） */
     private static void playBilibiliVideo(Context context, String url, String title, String selectorsJson) {
+        // 第 1 步：获取 BVID（playurl API 只认 bvid 参数）
         String bvid = extractBvid(url);
-        if (bvid == null) {
+        String aid = (bvid == null) ? extractAid(url) : null;
+
+        if (bvid == null && aid == null) {
+            Toast.makeText(context, "未识别到B站视频ID", Toast.LENGTH_SHORT).show();
             openDetail(context, url, title, selectorsJson);
             return;
         }
 
         Toast.makeText(context, "正在解析B站视频…", Toast.LENGTH_SHORT).show();
         Handler mainHandler = new Handler(Looper.getMainLooper());
+
+        final String initialBvid = bvid;
+        final String initialAid = aid;
 
         executor.execute(() -> {
             try {
@@ -142,25 +158,55 @@ public class ContentTypeUtil {
                 }
                 final String headersJson = headersTmp;
 
-                // 统一请求头（带 Referer 和 Cookie）
+                // 统一请求头（带 Referer）
                 java.util.Map<String, String> apiHeaders = parseHeaders(headersJson);
                 if (apiHeaders == null) apiHeaders = new java.util.HashMap<>();
                 if (!apiHeaders.containsKey("Referer")) {
                     apiHeaders.put("Referer", "https://www.bilibili.com/");
                 }
 
-                // 1. 获取 cid
-                String viewUrl = "https://api.bilibili.com/x/web-interface/view?bvid=" + bvid;
-                String viewResp = NetworkClient.getInstance().getString(viewUrl, apiHeaders);
-                JSONObject viewData = new JSONObject(viewResp);
-                if (viewData.optInt("code") != 0) {
-                    mainHandler.post(() -> {
-                        Toast.makeText(context, "B站API错误: " + viewData.optString("message"), Toast.LENGTH_SHORT).show();
-                        openDetail(context, url, title, selectorsJson);
-                    });
-                    return;
+                // 第 2 步：获取 BVID + cid
+                // 如果有 AID 但没有 BVID，先用 aid 调 view API 获取 BVID
+                String finalBvid = initialBvid;
+                long cid = 0;
+
+                if (finalBvid != null) {
+                    // 已有 BVID，直接获取 cid
+                    String viewUrl = "https://api.bilibili.com/x/web-interface/view?bvid=" + finalBvid;
+                    String viewResp = NetworkClient.getInstance().getString(viewUrl, apiHeaders);
+                    JSONObject viewData = new JSONObject(viewResp);
+                    if (viewData.optInt("code") != 0) {
+                        mainHandler.post(() -> {
+                            Toast.makeText(context, "B站API错误: " + viewData.optString("message"), Toast.LENGTH_SHORT).show();
+                            openDetail(context, url, title, selectorsJson);
+                        });
+                        return;
+                    }
+                    cid = viewData.getJSONObject("data").optLong("cid", 0);
+                } else {
+                    // 只有 AID，用 aid 调 view API 获取 BVID 和 cid
+                    String viewUrl = "https://api.bilibili.com/x/web-interface/view?aid=" + initialAid;
+                    String viewResp = NetworkClient.getInstance().getString(viewUrl, apiHeaders);
+                    JSONObject viewData = new JSONObject(viewResp);
+                    if (viewData.optInt("code") != 0) {
+                        mainHandler.post(() -> {
+                            Toast.makeText(context, "B站API错误: " + viewData.optString("message"), Toast.LENGTH_SHORT).show();
+                            openDetail(context, url, title, selectorsJson);
+                        });
+                        return;
+                    }
+                    JSONObject dataObj = viewData.getJSONObject("data");
+                    finalBvid = dataObj.optString("bvid", null);
+                    cid = dataObj.optLong("cid", 0);
+                    if (finalBvid == null) {
+                        mainHandler.post(() -> {
+                            Toast.makeText(context, "B站API未返回视频BVID", Toast.LENGTH_SHORT).show();
+                            openDetail(context, url, title, selectorsJson);
+                        });
+                        return;
+                    }
                 }
-                long cid = viewData.getJSONObject("data").optLong("cid", 0);
+
                 if (cid == 0) {
                     mainHandler.post(() -> {
                         Toast.makeText(context, "未找到视频cid", Toast.LENGTH_SHORT).show();
@@ -169,9 +215,12 @@ public class ContentTypeUtil {
                     return;
                 }
                 final String cidStr = String.valueOf(cid);
+                // 确保 finalBvid 在 lambda 中可用
+                final String resolvedBvid = finalBvid;
 
-                // 2. 获取播放地址（qn=80 = 1080P, qn=64 = 720P）
-                String playUrl = "https://api.bilibili.com/x/player/playurl?bvid=" + bvid + "&cid=" + cidStr + "&qn=80&platform=web";
+                // 第 3 步：用 bvid 获取播放地址（playurl API 只认 bvid）
+                String playUrl = "https://api.bilibili.com/x/player/playurl?bvid=" + resolvedBvid
+                        + "&cid=" + cidStr + "&qn=80&platform=html5";
                 String playResp = NetworkClient.getInstance().getString(playUrl, apiHeaders);
                 JSONObject playData = new JSONObject(playResp);
                 int apiCode = playData.optInt("code");
@@ -193,17 +242,50 @@ public class ContentTypeUtil {
                     return;
                 }
 
-                // 获取 mp4 播放地址
-                String videoUrl;
+                // 获取视频播放地址（支持多种格式）
+                String videoUrl = null;
+
+                // 方案1：durl 格式（单 MP4，平台=html5 时返回）
                 try {
-                    videoUrl = dataObj.getJSONArray("durl").getJSONObject(0).optString("url");
-                } catch (Exception e) {
-                    videoUrl = null;
+                    JSONArray durl = dataObj.optJSONArray("durl");
+                    if (durl != null && durl.length() > 0) {
+                        JSONObject durlItem = durl.getJSONObject(0);
+                        videoUrl = durlItem.optString("url", null);
+                        if (TextUtils.isEmpty(videoUrl)) {
+                            JSONArray backups = durlItem.optJSONArray("backup_url");
+                            if (backups != null && backups.length() > 0) {
+                                videoUrl = backups.optString(0, null);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {}
+
+                // 方案2：dash 格式（音视频分离）
+                if (TextUtils.isEmpty(videoUrl)) {
+                    try {
+                        JSONObject dash = dataObj.optJSONObject("dash");
+                        if (dash != null) {
+                            JSONArray videos = dash.optJSONArray("video");
+                            if (videos != null && videos.length() > 0) {
+                                JSONObject firstVideo = videos.getJSONObject(0);
+                                videoUrl = firstVideo.optString("baseUrl", null);
+                                if (TextUtils.isEmpty(videoUrl)) {
+                                    videoUrl = firstVideo.optString("base_url", null);
+                                }
+                                if (TextUtils.isEmpty(videoUrl)) {
+                                    JSONArray backupUrl = firstVideo.optJSONArray("backup_url");
+                                    if (backupUrl != null && backupUrl.length() > 0) {
+                                        videoUrl = backupUrl.optString(0, null);
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception ignored) {}
                 }
 
                 if (TextUtils.isEmpty(videoUrl)) {
                     mainHandler.post(() -> {
-                        Toast.makeText(context, "未找到B站视频地址", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(context, "未找到B站视频地址（API返回无可用链接）", Toast.LENGTH_LONG).show();
                         openDetail(context, url, title, selectorsJson);
                     });
                     return;
@@ -229,6 +311,14 @@ public class ContentTypeUtil {
         return m.find() ? m.group() : null;
     }
 
+    /** 从 URL 中提取 AV 号（去掉 av 前缀，只返回数字） */
+    private static String extractAid(String url) {
+        if (TextUtils.isEmpty(url)) return null;
+        // 匹配 /av 后跟数字，如 /av116571519325404 或 av=116571519325404
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\\/&?]av(\\d+)").matcher(url);
+        return m.find() ? m.group(1) : null;
+    }
+
     /** 解析 JSON 格式的请求头为 Map */
     private static java.util.Map<String, String> parseHeaders(String headersJson) {
         if (headersJson == null || headersJson.trim().isEmpty()) return null;
@@ -246,9 +336,13 @@ public class ContentTypeUtil {
     private static void extractAndPlay(Context context, String pageUrl,
                                         String title, String selectorType,
                                         String videoSelector,
-                                        String headersJson) {
+                                        String headersJson,
+                                        boolean extractEnabled,
+                                        String extractStart,
+                                        String extractEnd) {
         Handler mainHandler = new Handler(Looper.getMainLooper());
         CrawlExecutor.extractField(pageUrl, selectorType, videoSelector, headersJson,
+                extractEnabled, extractStart, extractEnd,
                 new CrawlExecutor.OnFieldExtracted() {
                     @Override
                     public void onResult(String videoUrl) {

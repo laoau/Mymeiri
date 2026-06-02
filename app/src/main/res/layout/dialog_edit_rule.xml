@@ -693,6 +693,43 @@
 
                 </LinearLayout>
 
+                <LinearLayout
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:id="@+id/layout_detail_selector_type">
+
+                    <RadioButton
+                        android:layout_height="wrap_content"
+                        android:layout_width="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/primary_dark"
+                        android:checked="true"
+                        android:id="@+id/rb_detail_css"
+                        android:text="CSS" />
+
+                    <RadioButton
+                        android:layout_height="wrap_content"
+                        android:layout_width="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/primary_dark"
+                        android:layout_marginStart="16dp"
+                        android:id="@+id/rb_detail_xpath"
+                        android:text="XPath" />
+
+                    <RadioButton
+                        android:layout_height="wrap_content"
+                        android:layout_width="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/primary_dark"
+                        android:layout_marginStart="16dp"
+                        android:id="@+id/rb_detail_json"
+                        android:text="JSON" />
+
+                </LinearLayout>
+
                 <TextView
                     android:layout_height="wrap_content"
                     android:layout_width="wrap_content"
@@ -876,6 +913,58 @@
                     android:textSize="11sp"
                     android:textColor="@color/nav_unselected"
                     android:text="工作流程：获取原始 HTML → 截取开始~结束标记间数据 → 用选择器提取字段" />
+
+                <!-- ─── 详情页调试 ─── -->
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/surface_variant"
+                    android:paddingVertical="4dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/primary_dark"
+                    android:layout_marginTop="12dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="详情页调试"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:textSize="12sp"
+                    android:textColor="@color/nav_unselected"
+                    android:text="输入一个真实详情页 URL 测试提取效果" />
+
+                <LinearLayout
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginBottom="8dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:layout_height="wrap_content"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_edit_text"
+                        android:hint="https://m.bilibili.com/video/BVxxx"
+                        android:padding="10dp"
+                        android:textSize="13sp"
+                        android:id="@+id/et_debug_detail_url" />
+
+                    <Button
+                        android:layout_height="wrap_content"
+                        android:layout_width="wrap_content"
+                        android:backgroundTint="@color/primary_container"
+                        android:textColor="@color/primary_dark"
+                        android:paddingHorizontal="16dp"
+                        android:textSize="13sp"
+                        style="@android:style/Widget.DeviceDefault.Button.Borderless"
+                        android:id="@+id/btn_debug_detail"
+                        android:text="调试" />
+
+                </LinearLayout>
 
             </LinearLayout>
 

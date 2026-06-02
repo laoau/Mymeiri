@@ -195,7 +195,11 @@ public class NewsDetailActivity extends AppCompatActivity {
             String titleSel = sel.optString("title", null);
             String timeSel = sel.optString("time", null);
             String imageSel = sel.optString("image", null);
-            String selectorType = sel.optString("selectorType", "css");
+            // 优先使用详情页独立选择器类型，否则复用列表页选择器类型
+            String selectorType = sel.optString("detailSelectorType", "");
+            if (selectorType.isEmpty()) {
+                selectorType = sel.optString("selectorType", "css");
+            }
 
             // 详情页字符串截取配置
             boolean extractEnabled = sel.optBoolean("extractEnabled", false);

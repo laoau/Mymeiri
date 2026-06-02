@@ -54,7 +54,12 @@
       "mcp__context-manager__get_function",
       "mcp__context-manager__get_relevant_context",
       "Bash(sh:*)",
-      "mcp__plugin_claude-mem_mcp-search____IMPORTANT"
+      "mcp__plugin_claude-mem_mcp-search____IMPORTANT",
+      "WebFetch(domain:m.bilibili.com)",
+      "WebFetch(domain:www.bilibili.com)",
+      "Bash(python3 -m json.tool:*)",
+      "Bash(python3:*)",
+      "mcp__context-manager__get_file_summary"
     ]
   }
 }

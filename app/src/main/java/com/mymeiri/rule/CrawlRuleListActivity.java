@@ -629,6 +629,26 @@ public class CrawlRuleListActivity extends AppCompatActivity {
             sb.append("\"selectorType\":\"").append(escapeJson(rule.getSelectorType())).append("\"");
             hasContent = true;
         }
+        
+        // 详情页独立选择器类型（如有单独设置）
+        if (rule.getDetailSelectorType() != null && !rule.getDetailSelectorType().isEmpty()) {
+            if (hasContent) sb.append(",");
+            sb.append("\"detailSelectorType\":\"").append(escapeJson(rule.getDetailSelectorType())).append("\"");
+            hasContent = true;
+        }
+        
+        // 详情页字符串截取配置
+        if (rule.isDetailExtractEnabled()) {
+            if (hasContent) sb.append(",");
+            sb.append("\"extractEnabled\":true");
+            hasContent = true;
+            if (rule.getDetailExtractStartDelimiter() != null && !rule.getDetailExtractStartDelimiter().isEmpty()) {
+                sb.append(",\"extractStart\":\"").append(escapeJson(rule.getDetailExtractStartDelimiter())).append("\"");
+            }
+            if (rule.getDetailExtractEndDelimiter() != null && !rule.getDetailExtractEndDelimiter().isEmpty()) {
+                sb.append(",\"extractEnd\":\"").append(escapeJson(rule.getDetailExtractEndDelimiter())).append("\"");
+            }
+        }
 
         // 自定义请求头（用于 B站 API 调用等）
         if (rule.getHeaders() != null && !rule.getHeaders().isEmpty()) {

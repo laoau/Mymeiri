@@ -160,9 +160,15 @@ public class CrawlRule {
     public String getTargetTab() { return targetTab; }
     public void setTargetTab(String targetTab) { this.targetTab = targetTab; }
 
-    /** 选择器类型：css / xpath */
+    /** 选择器类型：css / xpath / json */
     public String getSelectorType() { return selectorType; }
     public void setSelectorType(String selectorType) { this.selectorType = selectorType; }
+
+    /** 详情页选择器类型（独立于列表页，null 时复用 selectorType） */
+    private String detailSelectorType;
+
+    public String getDetailSelectorType() { return detailSelectorType; }
+    public void setDetailSelectorType(String detailSelectorType) { this.detailSelectorType = detailSelectorType; }
 
     /** 自定义请求头（JSON 格式） */
     public String getHeaders() { return headers; }

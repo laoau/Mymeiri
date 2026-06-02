@@ -512,11 +512,27 @@ public class Fragment1 extends Fragment {
             sb.append("\"video\":\"").append(escapeJson(rule.getDetailVideoSelector())).append("\"");
             hasContent = true;
         }
-        // 添加选择器类型
-        if (rule.getSelectorType() != null) {
+        // 选择器类型（仅当已有详情字段时才添加，避免空配置干扰 openUrl 的判断）
+        if (hasContent && rule.getSelectorType() != null) {
+            sb.append(",\"selectorType\":\"").append(escapeJson(rule.getSelectorType())).append("\"");
+        }
+
+        // 详情页独立选择器类型（如有单独设置）
+        if (hasContent && rule.getDetailSelectorType() != null && !rule.getDetailSelectorType().isEmpty()) {
+            sb.append(",\"detailSelectorType\":\"").append(escapeJson(rule.getDetailSelectorType())).append("\"");
+        }
+        
+        // 详情页字符串截取配置
+        if (rule.isDetailExtractEnabled()) {
             if (hasContent) sb.append(",");
-            sb.append("\"selectorType\":\"").append(escapeJson(rule.getSelectorType())).append("\"");
+            sb.append("\"extractEnabled\":true");
             hasContent = true;
+            if (rule.getDetailExtractStartDelimiter() != null && !rule.getDetailExtractStartDelimiter().isEmpty()) {
+                sb.append(",\"extractStart\":\"").append(escapeJson(rule.getDetailExtractStartDelimiter())).append("\"");
+            }
+            if (rule.getDetailExtractEndDelimiter() != null && !rule.getDetailExtractEndDelimiter().isEmpty()) {
+                sb.append(",\"extractEnd\":\"").append(escapeJson(rule.getDetailExtractEndDelimiter())).append("\"");
+            }
         }
 
         // 自定义请求头（用于 B站 API 调用等）

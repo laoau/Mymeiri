@@ -893,6 +893,46 @@ public class CrawlExecutor {
         return navigateToJsonStringSingle(obj, path);
     }
 
+    /**
+     * 从 JsonElement（对象或数组）中按路径取值
+     * 如果根是数组，路径直接用 [0].field 语法
+     */
+    static String navigateToJsonString(JsonElement root, String path) {
+        if (root == null || path == null || path.trim().isEmpty()) return "";
+        
+        if (root.isJsonObject()) {
+            return navigateToJsonString(root.getAsJsonObject(), path);
+        } else if (root.isJsonArray()) {
+            // 数组根，路径形如 [0].field
+            JsonArray arr = root.getAsJsonArray();
+            path = path.trim();
+            if (path.startsWith("[")) {
+                int close = path.indexOf(']');
+                if (close > 0) {
+                    try {
+                        int idx = Integer.parseInt(path.substring(1, close));
+                        if (idx >= 0 && idx < arr.size()) {
+                            JsonElement item = arr.get(idx);
+                            String rest = path.substring(close + 1);
+                            if (rest.startsWith(".")) rest = rest.substring(1);
+                            if (rest.isEmpty()) {
+                                return item.isJsonPrimitive() ? item.getAsString() : item.toString();
+                            }
+                            if (item.isJsonObject()) {
+                                return navigateToJsonString(item.getAsJsonObject(), rest);
+                            } else if (item.isJsonArray()) {
+                                // 嵌套数组直接用 [n] 继续
+                                return navigateToJsonString(item, rest);
+                            }
+                        }
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+            return "";
+        }
+        return root.isJsonPrimitive() ? root.getAsString() : "";
+    }
+
     /** 提取单个路径的值 */
     static String navigateToJsonStringSingle(JsonObject obj, String path) {
         if (obj == null || path == null || path.trim().isEmpty()) return "";
@@ -980,57 +1020,86 @@ public class CrawlExecutor {
      * 从详情页中提取单个字段值（如视频URL）
      * 在新线程中执行，通过 Callback 返回结果
      * @param url          详情页 URL
-     * @param selectorType "css" / "xpath"
-     * @param selector     提取该字段的 CSS/XPath 选择器
+     * @param selectorType "css" / "xpath" / "json"
+     * @param selector     提取该字段的 CSS/XPath 选择器 或 JSON 路径
      * @param headersJson  自定义请求头（JSON 格式字符串），可以为 null
+     * @param extractEnabled 是否启用字符串截取
+     * @param extractStart 截取开始标记
+     * @param extractEnd   截取结束标记
      * @param callback     回调
      */
     public static void extractField(String url, String selectorType,
                                      String selector,
                                      String headersJson,
+                                     boolean extractEnabled,
+                                     String extractStart,
+                                     String extractEnd,
                                      OnFieldExtracted callback) {
         new Thread(() -> {
             try {
-                Document doc = fetchDocument(url, headersJson);
                 String value = "";
 
-                if ("xpath".equalsIgnoreCase(selectorType)) {
-                    org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(doc);
-                    XPath xpath = XPathFactory.newInstance().newXPath();
+                if ("json".equalsIgnoreCase(selectorType)) {
+                    // JSON 路径模式（支持对象和数组根）
+                    String rawBody = fetchRawText(url, headersJson);
+                    String jsonBody;
+                    if (extractEnabled && extractStart != null && !extractStart.isEmpty()) {
+                        jsonBody = extractBetween(rawBody, extractStart, extractEnd);
+                        if (jsonBody == null) jsonBody = rawBody;
+                    } else {
+                        jsonBody = rawBody;
+                    }
                     try {
-                        org.w3c.dom.Node node = (org.w3c.dom.Node) xpath.evaluate(selector, w3cDoc, XPathConstants.NODE);
-                        if (node != null) {
-                            if (node.getNodeType() == org.w3c.dom.Node.ATTRIBUTE_NODE) {
-                                value = node.getNodeValue();
+                        JsonElement root = JsonParser.parseString(jsonBody);
+                        if (root != null) {
+                            value = navigateToJsonString(root, selector);
+                        }
+                    } catch (Exception ignored) {
+                        // JSON 解析失败（如截取结果不是合法 JSON），value 保持空字符串
+                    }
+                    
+
+                } else {
+                    Document doc = fetchDocument(url, headersJson);
+
+                    if ("xpath".equalsIgnoreCase(selectorType)) {
+                        org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(doc);
+                        XPath xpath = XPathFactory.newInstance().newXPath();
+                        try {
+                            org.w3c.dom.Node node = (org.w3c.dom.Node) xpath.evaluate(selector, w3cDoc, XPathConstants.NODE);
+                            if (node != null) {
+                                if (node.getNodeType() == org.w3c.dom.Node.ATTRIBUTE_NODE) {
+                                    value = node.getNodeValue();
+                                } else {
+                                    value = node.getTextContent();
+                                }
+                            }
+                        } catch (Exception ignored) {}
+                    } else {
+                        // CSS 模式
+                        String[] parts = parseSelectorAttr(selector);
+                        Elements matched = doc.select(parts[0]);
+                        if (!matched.isEmpty()) {
+                            if ("html".equalsIgnoreCase(parts[1])) {
+                                value = matched.html();
+                            } else if (parts[1] != null && !parts[1].isEmpty()) {
+                                value = matched.attr("abs:" + parts[1]);
+                                if (value.isEmpty()) value = matched.attr(parts[1]);
                             } else {
-                                value = node.getTextContent();
+                                value = matched.attr("abs:src");
+                                if (value.isEmpty()) value = matched.attr("src");
+                                if (value.isEmpty()) value = matched.attr("href");
+                                if (value.isEmpty()) value = matched.attr("data-src");
+                                if (value.isEmpty()) value = matched.attr("data-url");
+                                if (value.isEmpty()) value = matched.attr("data-video");
+                                if (value.isEmpty()) value = matched.text();
                             }
                         }
-                    } catch (Exception ignored) {}
-                } else {
-                    // CSS 模式
-                    String[] parts = parseSelectorAttr(selector);
-                    Elements matched = doc.select(parts[0]);
-                    if (!matched.isEmpty()) {
-                        if ("html".equalsIgnoreCase(parts[1])) {
-                            value = matched.html();
-                        } else if (parts[1] != null && !parts[1].isEmpty()) {
-                            value = matched.attr("abs:" + parts[1]);
-                            if (value.isEmpty()) value = matched.attr(parts[1]);
-                        } else {
-                            value = matched.attr("abs:src");
-                            if (value.isEmpty()) value = matched.attr("src");
-                            if (value.isEmpty()) value = matched.attr("href");
-                            if (value.isEmpty()) value = matched.attr("data-src");
-                            if (value.isEmpty()) value = matched.attr("data-url");
-                            if (value.isEmpty()) value = matched.attr("data-video");
-                            if (value.isEmpty()) value = matched.text();
-                        }
                     }
-                }
 
-                // 解析相对 URL
-                value = resolveUrl(doc.baseUri(), value);
+                    // 解析相对 URL
+                    value = resolveUrl(doc.baseUri(), value);
+                }
 
                 final String result = value;
                 callback.onResult(result);
@@ -1039,6 +1108,15 @@ public class CrawlExecutor {
                         (e.getMessage() != null ? e.getMessage() : "(无错误信息)"));
             }
         }).start();
+    }
+
+    /** 兼容旧调用（不带截取参数的 extractField） */
+    public static void extractField(String url, String selectorType,
+                                     String selector,
+                                     String headersJson,
+                                     OnFieldExtracted callback) {
+        extractField(url, selectorType, selector, headersJson,
+                false, null, null, callback);
     }
 
     /** 单字段提取回调 */
@@ -1082,22 +1160,41 @@ public class CrawlExecutor {
                     rawBody = null;
                 }
 
-                // 步骤2：将内容解析为 Document（截取的内容可能是 JSON/HTML/XML）
-                Document doc;
-                if (rawBody != null) {
-                    // 截取模式下，内容可能是 JSON 或纯文本，包装为 HTML
-                    doc = Jsoup.parse("<html><body><div id='extracted'>" +
-                            rawBody.replace("&", "&amp;")
-                                    .replace("<", "&lt;")
-                                    .replace(">", "&gt;")
-                            + "</div></body></html>");
+                // 步骤2：根据选择器类型解析内容
+                Document doc = null;
+                JsonElement jsonRoot = null;
+
+                if ("json".equalsIgnoreCase(selectorType)) {
+                    // JSON 路径模式：直接获取原始文本，解析为 JSON
+                    String jsonBody;
+                    if (rawBody != null) {
+                        jsonBody = rawBody;
+                    } else {
+                        jsonBody = fetchRawText(url, null);
+                    }
+                    jsonRoot = JsonParser.parseString(jsonBody);
                 } else {
-                    doc = fetchDocument(url, null);
+                    // CSS / XPath 模式：解析为 HTML Document
+                    if (rawBody != null) {
+                        doc = Jsoup.parse("<html><body><div id='extracted'>" +
+                                rawBody.replace("&", "&amp;")
+                                        .replace("<", "&lt;")
+                                        .replace(">", "&gt;")
+                                + "</div></body></html>");
+                    } else {
+                        doc = fetchDocument(url, null);
+                    }
                 }
 
                 // --- 提取正文 HTML ---
                 String bodyHtml;
-                if ("xpath".equalsIgnoreCase(selectorType)) {
+                String contentSelTrim = (contentSel != null) ? contentSel.trim() : "";
+
+                if ("json".equalsIgnoreCase(selectorType) && jsonRoot != null && !contentSelTrim.isEmpty()) {
+                    // JSON 路径提取正文（支持对象和数组根）
+                    String extractedContent = navigateToJsonString(jsonRoot, contentSel);
+                    bodyHtml = (extractedContent != null) ? extractedContent : "";
+                } else if ("xpath".equalsIgnoreCase(selectorType) && !contentSelTrim.isEmpty()) {
                     org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(doc);
                     XPath xpath = XPathFactory.newInstance().newXPath();
                     org.w3c.dom.Node contentNode = (org.w3c.dom.Node) xpath.evaluate(contentSel, w3cDoc, XPathConstants.NODE);
@@ -1133,7 +1230,9 @@ public class CrawlExecutor {
                 // --- 提取标题 ---
                 String title = "";
                 if (titleSel != null && !titleSel.isEmpty()) {
-                    if ("xpath".equalsIgnoreCase(selectorType)) {
+                    if ("json".equalsIgnoreCase(selectorType) && jsonRoot != null) {
+                        title = navigateToJsonString(jsonRoot, titleSel);
+                    } else if ("xpath".equalsIgnoreCase(selectorType)) {
                         org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(doc);
                         XPath xpath = XPathFactory.newInstance().newXPath();
                         try {
@@ -1144,10 +1243,12 @@ public class CrawlExecutor {
                         if (titleEl != null) title = titleEl.text();
                     }
                 }
-                if (title.isEmpty()) {
+                if (title.isEmpty() && doc != null) {
                     title = doc.select("meta[property=og:title]").attr("content");
                 }
-                if (title.isEmpty()) title = doc.title();
+                if (title.isEmpty() && doc != null) {
+                    title = doc.title();
+                }
 
                 String cleanHtml = ArticleCleaner.buildArticleHtml(title, bodyHtml, url);
                 callback.onSuccess(cleanHtml);
