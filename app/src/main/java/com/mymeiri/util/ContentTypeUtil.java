@@ -13,6 +13,7 @@ import com.mymeiri.NewsDetailActivity;
 import com.mymeiri.rule.executor.CrawlExecutor;
 import com.mymeiri.ui.fragment1.NewsItem;
 import com.mymeiri.util.AppGson;
+import com.mymeiri.util.AppLogger;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -28,6 +29,8 @@ import java.util.concurrent.Executors;
  * B站视频：调 API 获取真实 mp4 地址在 App 内播放
  */
 public class ContentTypeUtil {
+
+    private static final String TAG = "ContentTypeUtil";
 
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -95,7 +98,8 @@ public class ContentTypeUtil {
                             extractEnabled, extractStart, extractEnd);
                     return;
                 }
-            } catch (JSONException ignored) {
+            } catch (JSONException e) {
+                AppLogger.w(TAG, "解析 detailSelectors JSON 失败", e);
             }
         }
 
@@ -158,7 +162,9 @@ public class ContentTypeUtil {
                     try {
                         JSONObject sel = new JSONObject(selectorsJson);
                         headersTmp = sel.optString("headers", null);
-                    } catch (JSONException ignored) {}
+                    } catch (JSONException e) {
+                        AppLogger.w(TAG, "解析 selectorsJson 提取 headers 失败", e);
+                    }
                 }
                 final String headersJson = headersTmp;
 
@@ -230,7 +236,9 @@ public class ContentTypeUtil {
                 try {
                     JSONObject d = viewData.getJSONObject("data");
                     pages = d.optJSONArray("pages");
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    AppLogger.w(TAG, "读取 pages 失败", e);
+                }
 
                 boolean hasMultiplePages = pages != null && pages.length() > 1;
 
@@ -241,9 +249,9 @@ public class ContentTypeUtil {
                     if (pMatcher.find()) {
                         pParam = Integer.parseInt(pMatcher.group(1));
                     }
-                } catch (Exception ignored) {}
-
-                if (pParam > 0 && hasMultiplePages) {
+                } catch (Exception e) {
+                    AppLogger.w(TAG, "解析 p 参数失败", e);
+                }
                     // 用户指定了分P → 定位到该分P的 cid
                     for (int i = 0; i < pages.length(); i++) {
                         try {
@@ -252,9 +260,9 @@ public class ContentTypeUtil {
                                 cid = page.optLong("cid", cid);
                                 break;
                             }
-                        } catch (Exception ignored) {}
-                    }
-                    hasMultiplePages = false;
+                        } catch (Exception e) {
+                            AppLogger.w(TAG, "分P定位失败 index=" + i, e);
+                        }
                 }
 
                 if (hasMultiplePages) {
@@ -369,7 +377,9 @@ public class ContentTypeUtil {
                         }
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                AppLogger.w(TAG, "解析 durl 失败", e);
+            }
 
             // 方案2：dash 格式
             if (TextUtils.isEmpty(videoUrl)) {
@@ -387,11 +397,14 @@ public class ContentTypeUtil {
                             }
                         }
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    AppLogger.w(TAG, "解析 dash 失败", e);
+                }
             }
 
             return videoUrl;
         } catch (Exception e) {
+            AppLogger.w(TAG, "fetchBilibiliPlayUrlSync 失败", e);
             return null;
         }
     }
@@ -419,6 +432,7 @@ public class ContentTypeUtil {
                     .fromJson(headersJson, java.util.Map.class);
             return map;
         } catch (Exception e) {
+            AppLogger.w(TAG, "parseHeaders 失败", e);
             return null;
         }
     }

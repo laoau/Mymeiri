@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 
 import com.mymeiri.AudioPlayerActivity;
 import com.mymeiri.R;
+import com.mymeiri.util.AppLogger;
 
 import java.util.List;
 import java.util.Map;
@@ -155,6 +156,7 @@ public class MediaPlaybackService extends Service {
 
         Log.d(TAG, "播放URL: " + url);
         Log.d(TAG, "Referer: " + referer);
+        AppLogger.i(TAG, "播放URL: " + url);
 
         player.stop();
         MediaItem mediaItem = MediaItem.fromUri(url);
@@ -262,6 +264,7 @@ public class MediaPlaybackService extends Service {
             @Override
             public void onPlayerError(@NonNull PlaybackException error) {
                 Log.e(TAG, "播放错误: " + error.getLocalizedMessage());
+                AppLogger.e(TAG, "播放错误: " + error.getLocalizedMessage(), error);
                 for (OnStateChangeListener l : stateListeners) {
                     l.onError(error.getLocalizedMessage());
                 }

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:clickable="true"
+    android:focusable="true"
+    android:background="?attr/selectableItemBackground"
+    android:padding="8dp">
+
+    <!-- 级别指示色条 -->
+    <View
+        android:id="@+id/v_level_indicator"
+        android:layout_width="4dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="10dp"
+        android:background="@color/primary" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- 第一行：时间 + 标签 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tv_log_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="@color/nav_unselected"
+                android:text="12:00:00" />
+
+            <TextView
+                android:id="@+id/tv_log_tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="@color/nav_unselected"
+                android:layout_marginStart="8dp"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="1dp"
+                android:background="@color/surface_variant"
+                android:text="Tag" />
+
+        </LinearLayout>
+
+        <!-- 消息内容 -->
+        <TextView
+            android:id="@+id/tv_log_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:textColor="@color/on_surface"
+            android:layout_marginTop="2dp"
+            android:lineSpacingMultiplier="1.2"
+            android:text="Log message" />
+
+        <!-- 异常堆栈（默认隐藏，点击展开） -->
+        <TextView
+            android:id="@+id/tv_log_stack"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="10sp"
+            android:textColor="@color/error"
+            android:layout_marginTop="4dp"
+            android:background="@color/error_container"
+            android:padding="6dp"
+            android:visibility="gone"
+            android:typeface="monospace"
+            android:lineSpacingMultiplier="1.1"
+            android:text="Exception stack trace" />
+
+    </LinearLayout>
+
+</LinearLayout>

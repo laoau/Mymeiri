@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mymeiri.ui.fragment1.NewsItem;
+import com.mymeiri.util.AppLogger;
 import com.mymeiri.util.ArticleCleaner;
 import com.mymeiri.util.AppGson;
 import org.jsoup.Jsoup;
@@ -72,8 +73,9 @@ public class CrawlExecutor {
                                 long requestDelay,
                                 int maxResults,
                                 Callback callback) {
-        final String targetUrl = wbiSignEnabled ? WbiSigner.sign(url) : url;
+        final String preSignUrl = url;
         new Thread(() -> {
+            final String targetUrl = wbiSignEnabled ? WbiSigner.sign(preSignUrl) : preSignUrl;
             try {
                 // 请求间隔（防反爬）
                 if (requestDelay > 0) {
@@ -129,6 +131,7 @@ public class CrawlExecutor {
             } catch (Exception e) {
                 String errorDetail = e.getClass().getSimpleName() + ": " +
                         (e.getMessage() != null ? e.getMessage() : "(无错误信息)");
+                AppLogger.e("CrawlExecutor", "execute() 抓取失败: " + errorDetail, e);
                 callback.onError("抓取失败: " + errorDetail);
             }
         }).start();
@@ -171,8 +174,9 @@ public class CrawlExecutor {
                               boolean wbiSignEnabled,
                               int maxResults,
                               DebugCallback callback) {
-        final String targetUrl = wbiSignEnabled ? WbiSigner.sign(url) : url;
+        final String preSignUrl = url;
         new Thread(() -> {
+            final String targetUrl = wbiSignEnabled ? WbiSigner.sign(preSignUrl) : preSignUrl;
             try {
                 String rawBody = null;
 
@@ -229,6 +233,7 @@ public class CrawlExecutor {
             } catch (Exception e) {
                 String errorDetail = e.getClass().getSimpleName() + ": " +
                         (e.getMessage() != null ? e.getMessage() : "(无错误信息)");
+                AppLogger.e("CrawlExecutor", "debugExecute() 调试失败: " + errorDetail, e);
                 callback.onError("调试失败: " + errorDetail);
             }
         }).start();
@@ -1254,6 +1259,7 @@ public class CrawlExecutor {
                 String cleanHtml = ArticleCleaner.buildArticleHtml(title, bodyHtml, url);
                 callback.onSuccess(cleanHtml);
             } catch (Exception e) {
+                AppLogger.e("CrawlExecutor", "extractDetail() 提取详情页失败: " + url, e);
                 callback.onError(e.getMessage());
             }
         }).start();

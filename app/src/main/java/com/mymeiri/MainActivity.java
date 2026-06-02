@@ -14,6 +14,7 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.mymeiri.databinding.ActivityMainBinding;
 import com.mymeiri.service.MediaPlaybackService;
+import com.mymeiri.util.AppLogger;
 
 /**
  * 应用主入口 Activity
@@ -96,7 +97,9 @@ public class MainActivity extends AppCompatActivity {
         if (serviceBound) {
             try {
                 unbindService(connection);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+                AppLogger.w("MainActivity", "解绑 MediaPlaybackService 失败");
+            }
             serviceBound = false;
         }
         playbackService = null;

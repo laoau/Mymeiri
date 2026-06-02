@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.mymeiri.rule.executor.CrawlExecutor;
+import com.mymeiri.util.AppLogger;
 import com.mymeiri.util.ArticleCleaner;
 
 import org.json.JSONException;
@@ -227,6 +228,7 @@ public class NewsDetailActivity extends AppCompatActivity {
                         }
                     });
         } catch (JSONException e) {
+            AppLogger.e("NewsDetail", "详情页选择器 JSON 解析失败", e);
             // JSON 解析失败，降级自动检测
             useAutoDetect(url);
         }

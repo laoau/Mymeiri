@@ -8,6 +8,7 @@ import com.google.gson.reflect.TypeToken;
 import com.mymeiri.MyApplication;
 import com.mymeiri.ui.fragment1.NewsItem;
 import com.mymeiri.util.AppGson;
+import com.mymeiri.util.AppLogger;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -89,6 +90,7 @@ public class CrawlResultCache {
             Map<String, List<NewsItem>> result = gson.fromJson(json, type);
             return result != null ? result : new LinkedHashMap<>();
         } catch (Exception e) {
+            AppLogger.w("CrawlCache", "读取缓存失败，返回空数据");
             return new LinkedHashMap<>();
         }
     }

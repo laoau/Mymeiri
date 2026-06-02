@@ -59,7 +59,8 @@
       "WebFetch(domain:www.bilibili.com)",
       "Bash(python3 -m json.tool:*)",
       "Bash(python3:*)",
-      "mcp__context-manager__get_file_summary"
+      "mcp__context-manager__get_file_summary",
+      "WebFetch(domain:deepwiki.com)"
     ]
   }
 }

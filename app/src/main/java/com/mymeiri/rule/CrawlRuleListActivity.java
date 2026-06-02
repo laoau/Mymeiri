@@ -14,6 +14,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.mymeiri.util.AppLogger;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -578,6 +580,7 @@ public class CrawlRuleListActivity extends AppCompatActivity {
             writer.close();
             Toast.makeText(this, "导出成功（" + rules.size() + "条规则）", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
+            AppLogger.e("RuleList", "导出规则失败", e);
             Toast.makeText(this, "导出失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
@@ -595,6 +598,7 @@ public class CrawlRuleListActivity extends AppCompatActivity {
             reader.close();
             doImport(sb.toString().trim());
         } catch (Exception e) {
+            AppLogger.e("RuleList", "导入规则读取文件失败", e);
             Toast.makeText(this, "读取文件失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }

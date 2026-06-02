@@ -2,6 +2,8 @@ package com.mymeiri.util;
 
 import android.text.TextUtils;
 
+import com.mymeiri.util.AppLogger;
+
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
@@ -45,6 +47,7 @@ public class ArticleCleaner {
 
                 callback.onSuccess(articleHtml);
             } catch (Exception e) {
+                AppLogger.e("ArticleCleaner", "抓取/清理失败: " + url, e);
                 callback.onError(e.getMessage());
             }
         });

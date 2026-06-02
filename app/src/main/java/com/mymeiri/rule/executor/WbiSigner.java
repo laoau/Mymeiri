@@ -2,6 +2,7 @@ package com.mymeiri.rule.executor;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mymeiri.util.AppLogger;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -23,6 +24,8 @@ import java.util.List;
  * </p>
  */
 public class WbiSigner {
+
+    private static final String TAG = "WbiSigner";
 
     private static String cachedImgKey;
     private static String cachedSubKey;
@@ -114,7 +117,7 @@ public class WbiSigner {
 
             return newUrl.toString();
         } catch (Exception e) {
-            e.printStackTrace();
+            AppLogger.e(TAG, "sign 失败", e);
             return url;
         }
     }
@@ -170,7 +173,7 @@ public class WbiSigner {
 
             return new String[]{imgKey, subKey};
         } catch (Exception e) {
-            e.printStackTrace();
+            AppLogger.e(TAG, "getKeys 失败", e);
             return null;
         }
     }

@@ -1,5 +1,7 @@
 package com.mymeiri.util;
 
+import com.mymeiri.util.AppLogger;
+
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 
@@ -65,6 +67,7 @@ public class NetworkClient {
      * @throws IOException 网络错误或 HTTP 状态码非 2xx 时抛出
      */
     public String getString(String url, Map<String, String> headers) throws IOException {
+        AppLogger.i("NetworkClient", "GET " + url);
         Request.Builder builder = new Request.Builder().url(url);
         // 先设默认 User-Agent，自定义 headers 可以覆盖它（与旧 Jsoup 行为一致）
         builder.header("User-Agent", DEFAULT_UA);
@@ -112,6 +115,7 @@ public class NetworkClient {
             String ct = response.header("Content-Type");
             return ct != null ? ct.toLowerCase() : "";
         } catch (IOException e) {
+            AppLogger.w("NetworkClient", "获取 Content-Type 失败: " + url + " - " + e.getMessage());
             return "";
         }
     }

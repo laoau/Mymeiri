@@ -7,6 +7,7 @@ import android.content.ServiceConnection;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -33,6 +34,8 @@ import java.util.concurrent.Executors;
  * 按 Home 键后服务在后台继续播放，通知栏可控制暂停/停止
  */
 public class AudioPlayerActivity extends AppCompatActivity {
+
+    private static final String TAG = "AudioPlayer";
 
     private PlayerView playerView;
     private TextView tvAudioPlaceholder;
@@ -143,7 +146,9 @@ public class AudioPlayerActivity extends AppCompatActivity {
                     setupEpisodeControls();
                     layoutEpisodeControls.setVisibility(View.VISIBLE);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+                Log.w(TAG, "解析分P JSON 数据失败");
+            }
         }
 
         if (title != null) {
@@ -225,7 +230,9 @@ public class AudioPlayerActivity extends AppCompatActivity {
         if (serviceBound) {
             try {
                 unbindService(connection);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+                Log.w(TAG, "解绑 Service 失败");
+            }
             serviceBound = false;
         }
     }
@@ -313,6 +320,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
                 String part = ep.optString("part", "");
                 items[i] = "P" + (i + 1) + (!part.isEmpty() ? " " + part : "");
             } catch (Exception e) {
+                Log.e(TAG, "构建分P列表项失败 index=" + i, e);
                 items[i] = "P" + (i + 1);
             }
         }
@@ -333,7 +341,9 @@ public class AudioPlayerActivity extends AppCompatActivity {
         for (int i = 0; i < episodesList.length(); i++) {
             try {
                 if (episodesList.getJSONObject(i).optLong("cid", 0) == cid) return i;
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+                Log.w(TAG, "findEpisodeIndex 跳过异常 index=" + i);
+            }
         }
         return 0;
     }
@@ -347,7 +357,8 @@ public class AudioPlayerActivity extends AppCompatActivity {
             String info = "P" + (currentEpisodeIndex + 1) + "/" + episodesList.length();
             if (!part.isEmpty()) info += " " + part;
             tvEpisodeInfo.setText(info);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "updateEpisodeInfo 异常", e);
             tvEpisodeInfo.setText("");
         }
         // 更新按钮可用状态
@@ -402,6 +413,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
                     runOnUiThread(() -> tvEpisodeInfo.setText("获取失败"));
                 }
             } catch (Exception e) {
+                Log.e(TAG, "切换分P失败", e);
                 runOnUiThread(() -> tvEpisodeInfo.setText("切换失败"));
             }
         });

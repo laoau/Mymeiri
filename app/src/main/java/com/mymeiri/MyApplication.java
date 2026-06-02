@@ -3,6 +3,8 @@ package com.mymeiri;
 import android.app.Application;
 import android.content.Context;
 
+import com.mymeiri.util.AppLogger;
+
 /**
  * 全局 Application - 提供 Application 级 Context
  *
@@ -20,6 +22,8 @@ public class MyApplication extends Application {
     public void onCreate() {
         super.onCreate();
         context = getApplicationContext();
+        // 初始化应用级日志系统
+        AppLogger.init(this);
     }
 
     /**

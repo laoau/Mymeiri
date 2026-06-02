@@ -23,6 +23,7 @@ import com.google.gson.reflect.TypeToken;
 import com.mymeiri.R;
 import com.mymeiri.rule.CrawlRule;
 import com.mymeiri.rule.executor.CrawlExecutor;
+import com.mymeiri.util.AppLogger;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -456,6 +457,7 @@ public class Fragment1 extends Fragment {
                     private void postError(String ruleName, String msg) {
                         if (getActivity() == null) return;
                         android.util.Log.e("CrawlAuto", ruleName + " 刷新失败: " + msg);
+                        AppLogger.e("CrawlAuto", ruleName + " 刷新失败: " + msg);
                         getActivity().runOnUiThread(() -> {
                             Toast.makeText(getContext(),
                                     ruleName + " 刷新失败: " + msg,
