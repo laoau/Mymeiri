@@ -1,54 +1,33 @@
 # Learnings
 
-## [LRN-20250526-001] best_practice
+## [LRN-20250602-001] correction
 
-**Logged**: 2026-05-26T12:00:00Z
-**Priority**: medium
+**Logged**: 2025-06-02
+**Priority**: high
 **Status**: pending
-**Area**: config
+**Area**: backend
 
 ### Summary
-Prefer smart-explore (tree-sitter AST scanning via MCP) over full-file Read for code structure exploration.
+不要替换已有稳定工作的网络层实现（Jsoup -> OkHttp），导致爬虫失效
 
 ### Details
+在 Mymeiri 项目中，将 `CrawlExecutor` 的 HTTP 请求从 `Jsoup.connect()` 改为 `NetworkClient`（OkHttp），虽然理论上行为一致，但导致音频 Tab 爬取失败。
 
-**Context**: While analyzing the Mymeiri Android project, I repeatedly used `Read` to load entire Java files (~500+ lines) and XML layouts (~500+ lines) just to understand their structure. This wastes tokens on implementation details not yet needed.
+Jsoup 和 OkHttp 在底层实现上有细微差异：
+- 默认请求头不同（Accept-Encoding、Connection 等）
+- `fetchRawText` 缺少 `.ignoreContentType(true)` 标志
+- SSL/TLS 连接方式不同（HttpURLConnection vs OkHttp 自有实现）
+- 连接复用策略不同（Jsoup 每次新建 vs OkHttp 连接池复用）
 
-**Correct workflow**:
-1. `smart-explore` → scan file structure, methods, symbols (tree-sitter AST)
-2. `smart-outline` → get layout XML structure (for layout files)
-3. `Read` → only specific methods when deep logic inspection is actually needed
-
-**Exception**: Files under ~200 lines can still be Read directly since the overhead is minimal.
-
-### Suggested Action
-Use this workflow proactively when exploring unfamiliar files. Smart-explore gives method signatures and structure without loading full implementation bodies.
-
-### Metadata
-- Source: conversation
-- Related Files: app/src/main/java/com/mymeiri/rule/EditRuleDialog.java, app/src/main/res/layout/dialog_edit_rule.xml
-- Tags: workflow, code-exploration, optimization, tree-sitter
-
-## [LRN-20250527-002] correction
-
-**Logged**: 2026-05-27T00:00:00Z
-**Priority**: critical
-**Status**: promoted
-**Area**: config
-
-### Summary
-用户要求始终用中文回答，这是全局偏好，不限于某个项目。
-
-### Details
-用户反复强调需要中文回答，且要求这是全局设置，应用到所有项目和会话中。已经将这条规则写入 `~/.claude/CLAUDE.md` 全局配置文件中，这样在所有 Claude Code 会话中都会生效。
+某个网站恰好对其中某个差异敏感，导致返回了不同的响应内容，爬取失败。
 
 ### Suggested Action
-在所有会话中严格遵守中文回答规则。
+功能优化应"加新不换旧"——网络层抽底"看似安全实则高危"。
+如果确实需要统一网络层，应在确保所有现有网站都不受影响的前提下渐进式迁移。
 
 ### Metadata
-- Source: user_feedback
-- Related Files: ~/.claude/CLAUDE.md
-- Tags: language, chinese, global-behavior
-- Promoted: ~/.claude/CLAUDE.md
+- Source: correction
+- Related Files: `CrawlExecutor.java`
+- Tags: network, refactoring, regression
 
 ---

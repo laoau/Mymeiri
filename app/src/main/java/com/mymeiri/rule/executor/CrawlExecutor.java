@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mymeiri.ui.fragment1.NewsItem;
 import com.mymeiri.util.ArticleCleaner;
+import com.mymeiri.util.AppGson;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -254,7 +255,7 @@ public class CrawlExecutor {
         }
         try {
             @SuppressWarnings("unchecked")
-            Map<String, String> headersMap = new com.google.gson.Gson()
+            Map<String, String> headersMap = AppGson.get()
                     .fromJson(headersJson, Map.class);
             return headersMap;
         } catch (Exception e) {
@@ -291,7 +292,7 @@ public class CrawlExecutor {
         if (headersJson != null && !headersJson.trim().isEmpty()) {
             try {
                 @SuppressWarnings("unchecked")
-                Map<String, String> headersMap = new com.google.gson.Gson()
+                Map<String, String> headersMap = AppGson.get()
                         .fromJson(headersJson, Map.class);
                 if (headersMap != null) {
                     for (Map.Entry<String, String> entry : headersMap.entrySet()) {

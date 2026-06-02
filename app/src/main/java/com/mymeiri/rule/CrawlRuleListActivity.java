@@ -193,6 +193,12 @@ public class CrawlRuleListActivity extends AppCompatActivity {
                 String tabName = rule.getTargetTab() != null && !rule.getTargetTab().isEmpty()
                         ? rule.getTargetTab() : rule.getName();
 
+                // 先启用规则（syncTabsWithRules 只对启用规则创建 Tab）
+                if (!rule.isEnabled()) {
+                    rule.setEnabled(true);
+                    viewModel.update(rule);
+                }
+
                 // 搜索模式的规则：URL 不完整没有关键词不能爬，回到首页就自动创建 Tab
                 if (rule.isSearchEnabled()) {
                     Toast.makeText(CrawlRuleListActivity.this,

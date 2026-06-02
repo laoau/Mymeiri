@@ -23,8 +23,7 @@ public class NetworkClient {
 
     private static final int CONNECT_TIMEOUT = 15;
     private static final int READ_TIMEOUT = 15;
-    private static final String DEFAULT_UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36";
+    private static final String DEFAULT_UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36";
 
     private static volatile NetworkClient instance;
     private final OkHttpClient httpClient;
@@ -35,6 +34,7 @@ public class NetworkClient {
                 .readTimeout(READ_TIMEOUT, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
+                .retryOnConnectionFailure(true)
                 .build();
     }
 
@@ -61,20 +61,27 @@ public class NetworkClient {
     /**
      * 发起 GET 请求，返回响应体字符串
      * @param url     目标 URL
-     * @param headers 自定义请求头（可为 null）
+     * @param headers 自定义请求头（可为 null），会覆盖默认 User-Agent
+     * @throws IOException 网络错误或 HTTP 状态码非 2xx 时抛出
      */
     public String getString(String url, Map<String, String> headers) throws IOException {
         Request.Builder builder = new Request.Builder().url(url);
+        // 先设默认 User-Agent，自定义 headers 可以覆盖它（与旧 Jsoup 行为一致）
+        builder.header("User-Agent", DEFAULT_UA);
         if (headers != null) {
             for (Map.Entry<String, String> h : headers.entrySet()) {
                 builder.header(h.getKey(), h.getValue());
             }
         }
-        builder.header("User-Agent", DEFAULT_UA);
 
         try (Response response = httpClient.newCall(builder.build()).execute()) {
             if (response.body() == null) {
                 throw new IOException("Empty response body");
+            }
+            // 非 2xx 状态码视为错误（与旧 Jsoup.connect().get() 行为一致）
+            if (!response.isSuccessful()) {
+                throw new IOException("HTTP " + response.code() + " " + response.message()
+                        + " for URL: " + url);
             }
             return response.body().string();
         }

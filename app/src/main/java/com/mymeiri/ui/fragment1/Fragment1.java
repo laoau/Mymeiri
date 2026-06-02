@@ -335,9 +335,12 @@ public class Fragment1 extends Fragment {
         List<CrawlRule> rules = loadRules();
         if (rules == null) return;
 
-        // 2. 收集有效目标 Tab 名 — targetTab 为空时自动用规则名
+        // 2. 收集有效目标 Tab 名 — 只对已启用的规则创建 Tab
+        //    targetTab 为空时自动用规则名
+        //    未启用的规则不占 Tab（防止"添加到首页"后所有规则同时出现）
         Set<String> validTabNames = new HashSet<>();
         for (CrawlRule r : rules) {
+            if (!r.isEnabled()) continue;
             String tabName = r.getTargetTab();
             if (tabName == null || tabName.isEmpty()) {
                 tabName = r.getName();
@@ -412,7 +415,7 @@ public class Fragment1 extends Fragment {
      * 对一条规则执行爬取，结果自动更新缓存和 ViewModel
      */
     private void executeCrawl(CrawlRule rule) {
-        final String tabName = rule.getTargetTab();
+        final String tabName = rule.getTargetTab() != null ? rule.getTargetTab() : rule.getName();
 
         // 构建详情页选择器 JSON
         String detailSelectorsJson = buildDetailSelectorsJson(rule);
@@ -452,6 +455,7 @@ public class Fragment1 extends Fragment {
 
                     private void postError(String ruleName, String msg) {
                         if (getActivity() == null) return;
+                        android.util.Log.e("CrawlAuto", ruleName + " 刷新失败: " + msg);
                         getActivity().runOnUiThread(() -> {
                             Toast.makeText(getContext(),
                                     ruleName + " 刷新失败: " + msg,

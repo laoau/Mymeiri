@@ -18,11 +18,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.mymeiri.R;
+import com.mymeiri.rule.CrawlResultCache;
 import com.mymeiri.rule.CrawlRule;
 import com.mymeiri.rule.executor.CrawlExecutor;
+import com.mymeiri.util.AppGson;
 
 import java.util.List;
 
@@ -44,7 +45,6 @@ public class PageFragment extends Fragment {
     private SwipeRefreshLayout swipeRefresh;
     private int pagePosition;
     private String tabName;
-    private final Gson gson = new Gson();
 
     // ========== 搜索模式相关 ==========
     private LinearLayout searchBarContainer;
@@ -204,9 +204,8 @@ public class PageFragment extends Fragment {
 
                     @Override
                     public void onError(String errorMessage) {
-                        // 爬取失败提示，仅停止刷新
-                        showToast("刷新失败: " + errorMessage);
-                        loadFromCache();
+                        // 爬取失败 → 降级显示缓存数据
+                        showToastAndLoadCache("刷新失败: " + errorMessage);
                     }
 
                     private void postResult(List<NewsItem> items) {
@@ -219,20 +218,40 @@ public class PageFragment extends Fragment {
                         });
                     }
 
-                    private void showToast(String msg) {
+                    private void showToastAndLoadCache(String msg) {
                         if (getActivity() == null) return;
                         getActivity().runOnUiThread(() -> {
                             swipeRefresh.setRefreshing(false);
-                            Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
+                            // 从 CrawlResultCache 读取该 Tab 的缓存数据
+                            List<NewsItem> cached = CrawlResultCache.get(tabName);
+                            if (cached != null && !cached.isEmpty()) {
+                                // 有缓存数据 → 显示缓存
+                                Fragment1ViewModel vm = new ViewModelProvider(requireParentFragment())
+                                        .get(Fragment1ViewModel.class);
+                                vm.mergePageData(pagePosition, cached);
+                                Toast.makeText(getContext(),
+                                        msg + "（显示缓存数据）", Toast.LENGTH_SHORT).show();
+                            } else {
+                                // 无缓存 → 仅提示
+                                Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
+                            }
                         });
                     }
                 }
         );
     }
 
-    /** 爬取失败时仅停止刷新指示器（不读缓存，不储存数据） */
+    /** 从缓存加载数据（规则不可用或爬取失败时降级使用） */
     private void loadFromCache() {
         swipeRefresh.setRefreshing(false);
+        List<NewsItem> cached = CrawlResultCache.get(tabName);
+        if (cached != null && !cached.isEmpty() && getActivity() != null) {
+            getActivity().runOnUiThread(() -> {
+                Fragment1ViewModel vm = new ViewModelProvider(requireParentFragment())
+                        .get(Fragment1ViewModel.class);
+                vm.mergePageData(pagePosition, cached);
+            });
+        }
     }
 
     // ==================== 搜索模式 ====================
@@ -344,7 +363,7 @@ public class PageFragment extends Fragment {
         SharedPreferences prefs = getContext()
                 .getSharedPreferences(RULES_PREFS, Context.MODE_PRIVATE);
         String json = prefs.getString(RULES_KEY, "[]");
-        List<CrawlRule> rules = gson.fromJson(json,
+        List<CrawlRule> rules = AppGson.get().fromJson(json,
                 new TypeToken<List<CrawlRule>>(){}.getType());
         return rules != null ? rules : java.util.Collections.emptyList();
     }

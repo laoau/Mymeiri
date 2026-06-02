@@ -75,4 +75,20 @@ public class PageAdapter extends FragmentStateAdapter {
         pages.clear();
         notifyItemRangeRemoved(0, size);
     }
+
+    // ========== 稳定 ID（防止删除中间 Tab 后 Fragment 错位） ==========
+
+    @Override
+    public long getItemId(int position) {
+        // 用标题 hash 作为稳定 ID，删除中间项后 fragment 不会被错误复用到其他位置
+        return pages.get(position).getTitle().hashCode();
+    }
+
+    @Override
+    public boolean containsItem(long itemId) {
+        for (Fragment1ViewModel.PageItem page : pages) {
+            if (page.getTitle().hashCode() == itemId) return true;
+        }
+        return false;
+    }
 }

@@ -11,6 +11,8 @@ import androidx.lifecycle.MutableLiveData;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
+import com.mymeiri.util.AppGson;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,7 +39,7 @@ public class RuleViewModel extends AndroidViewModel {
     public RuleViewModel(@NonNull Application application) {
         super(application);
         prefs = application.getSharedPreferences(PREFS_NAME, Application.MODE_PRIVATE);
-        gson = new Gson();
+        gson = AppGson.get();
         rulesLiveData = new MutableLiveData<>();
         loadRules();
     }

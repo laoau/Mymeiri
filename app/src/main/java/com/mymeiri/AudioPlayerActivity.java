@@ -1,12 +1,16 @@
 package com.mymeiri;
 
+import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,6 +20,13 @@ import androidx.media3.ui.PlayerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.mymeiri.service.MediaPlaybackService;
+import com.mymeiri.util.ContentTypeUtil;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * 媒体播放页面 - 绑定到 MediaPlaybackService 实现后台播放
@@ -26,6 +37,25 @@ public class AudioPlayerActivity extends AppCompatActivity {
     private PlayerView playerView;
     private TextView tvAudioPlaceholder;
     private MaterialToolbar toolbar;
+    // 分P切换控件
+    private LinearLayout layoutEpisodeControls;
+    private TextView btnPrevEpisode, btnNextEpisode, tvEpisodeInfo;
+
+    /** 分P数据 */
+    private String bvid;
+    private JSONArray episodesList;
+    private int currentEpisodeIndex;
+    /** 服务未就绪时缓存的切换请求 */
+    private int pendingEpisodeIndex = -1;
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    /** 控制栏（toolbar + 分P栏）显隐 */
+    private boolean controlsVisible = true;
+    private float touchDownX, touchDownY;
+    private long touchDownTime;
+    private final android.os.Handler autoHideHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable autoHideRunnable = () -> hideControls();
 
     private MediaPlaybackService playbackService;
     private boolean serviceBound;
@@ -61,6 +91,13 @@ public class AudioPlayerActivity extends AppCompatActivity {
             // 监听播放状态，更新占位图
             playbackService.addStateListener(stateListener);
             updatePlaceholderVisibility();
+
+            // 执行待处理的分P切换
+            if (pendingEpisodeIndex >= 0) {
+                int idx = pendingEpisodeIndex;
+                pendingEpisodeIndex = -1;
+                doSwitchEpisode(idx);
+            }
         }
 
         @Override
@@ -75,21 +112,50 @@ public class AudioPlayerActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_audio_player);
 
+        // 播放视频时防止系统休眠熄屏
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
         playerView = findViewById(R.id.player_view);
         tvAudioPlaceholder = findViewById(R.id.tv_audio_placeholder);
         toolbar = findViewById(R.id.toolbar);
+        layoutEpisodeControls = findViewById(R.id.layout_episode_controls);
+        btnPrevEpisode = findViewById(R.id.btn_prev_episode);
+        btnNextEpisode = findViewById(R.id.btn_next_episode);
+        tvEpisodeInfo = findViewById(R.id.tv_episode_info);
 
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        String url = getIntent().getStringExtra("audio_url");
-        String title = getIntent().getStringExtra("audio_title");
-        String refererUrl = getIntent().getStringExtra("referer_url");
+        Intent intent = getIntent();
+        String url = intent.getStringExtra("audio_url");
+        String title = intent.getStringExtra("audio_title");
+        String refererUrl = intent.getStringExtra("referer_url");
+
+        // 解析分P数据
+        bvid = intent.getStringExtra("bilibili_bvid");
+        String episodesJson = intent.getStringExtra("bilibili_episodes");
+        if (episodesJson != null && bvid != null) {
+            try {
+                episodesList = new JSONArray(episodesJson);
+                if (episodesList.length() > 1) {
+                    // 有多分P → 显示切换栏
+                    long firstCid = intent.getLongExtra("bilibili_first_cid", 0);
+                    currentEpisodeIndex = findEpisodeIndex(firstCid);
+                    setupEpisodeControls();
+                    layoutEpisodeControls.setVisibility(View.VISIBLE);
+                }
+            } catch (Exception ignored) {}
+        }
+
         if (title != null) {
             toolbar.setTitle(title);
         }
+        updateEpisodeInfo();
 
         // 默认占位图可见
         tvAudioPlaceholder.setVisibility(View.VISIBLE);
+
+        // 显示控制栏并启动自动隐藏计时
+        showControls();
 
         // 启动并绑定服务
         if (url != null && !url.isEmpty()) {
@@ -134,6 +200,8 @@ public class AudioPlayerActivity extends AppCompatActivity {
             playbackService.removeStateListener(stateListener);
         }
         unbindServiceIfBound();
+        autoHideHandler.removeCallbacks(autoHideRunnable);
+        executor.shutdownNow();
         super.onDestroy();
     }
 
@@ -160,5 +228,182 @@ public class AudioPlayerActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
             serviceBound = false;
         }
+    }
+
+    // ==================== 控制栏显隐（点击切换，3秒自动隐藏） ====================
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+                touchDownX = event.getX();
+                touchDownY = event.getY();
+                touchDownTime = System.currentTimeMillis();
+                break;
+            case MotionEvent.ACTION_UP:
+                float dx = event.getX() - touchDownX;
+                float dy = event.getY() - touchDownY;
+                long dt = System.currentTimeMillis() - touchDownTime;
+                if (dt < 300 && Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+                    toggleControls();
+                }
+                break;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void toggleControls() {
+        if (controlsVisible) {
+            hideControls();
+        } else {
+            showControls();
+        }
+    }
+
+    private void showControls() {
+        controlsVisible = true;
+        toolbar.setVisibility(View.VISIBLE);
+        if (layoutEpisodeControls != null
+                && episodesList != null && episodesList.length() > 1) {
+            layoutEpisodeControls.setVisibility(View.VISIBLE);
+        }
+        startAutoHideTimer();
+    }
+
+    private void hideControls() {
+        controlsVisible = false;
+        toolbar.setVisibility(View.GONE);
+        if (layoutEpisodeControls != null) {
+            layoutEpisodeControls.setVisibility(View.GONE);
+        }
+        autoHideHandler.removeCallbacks(autoHideRunnable);
+    }
+
+    private void startAutoHideTimer() {
+        autoHideHandler.removeCallbacks(autoHideRunnable);
+        autoHideHandler.postDelayed(autoHideRunnable, 3000);
+    }
+
+    // ==================== 分P切换 ====================
+
+    /** 设置分P切换按钮监听 */
+    private void setupEpisodeControls() {
+        btnPrevEpisode.setOnClickListener(v -> {
+            if (episodesList != null && currentEpisodeIndex > 0) {
+                switchToEpisode(currentEpisodeIndex - 1);
+            }
+        });
+        btnNextEpisode.setOnClickListener(v -> {
+            if (episodesList != null && currentEpisodeIndex < episodesList.length() - 1) {
+                switchToEpisode(currentEpisodeIndex + 1);
+            }
+        });
+        // 点击中间集数标签弹出选集列表，可直接跳转到指定集
+        tvEpisodeInfo.setOnClickListener(v -> showEpisodePicker());
+    }
+
+    /** 弹出选集列表 */
+    private void showEpisodePicker() {
+        if (episodesList == null) return;
+        int total = episodesList.length();
+        String[] items = new String[total];
+        for (int i = 0; i < total; i++) {
+            try {
+                JSONObject ep = episodesList.getJSONObject(i);
+                String part = ep.optString("part", "");
+                items[i] = "P" + (i + 1) + (!part.isEmpty() ? " " + part : "");
+            } catch (Exception e) {
+                items[i] = "P" + (i + 1);
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("选择分P")
+                .setItems(items, (dialog, which) -> {
+                    if (which != currentEpisodeIndex) {
+                        switchToEpisode(which);
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    /** 根据 cid 查找分P索引 */
+    private int findEpisodeIndex(long cid) {
+        if (episodesList == null) return 0;
+        for (int i = 0; i < episodesList.length(); i++) {
+            try {
+                if (episodesList.getJSONObject(i).optLong("cid", 0) == cid) return i;
+            } catch (Exception ignored) {}
+        }
+        return 0;
+    }
+
+    /** 更新分P信息显示 */
+    private void updateEpisodeInfo() {
+        if (episodesList == null || tvEpisodeInfo == null) return;
+        try {
+            JSONObject ep = episodesList.getJSONObject(currentEpisodeIndex);
+            String part = ep.optString("part", "");
+            String info = "P" + (currentEpisodeIndex + 1) + "/" + episodesList.length();
+            if (!part.isEmpty()) info += " " + part;
+            tvEpisodeInfo.setText(info);
+        } catch (Exception ignored) {
+            tvEpisodeInfo.setText("");
+        }
+        // 更新按钮可用状态
+        if (btnPrevEpisode != null) {
+            btnPrevEpisode.setEnabled(currentEpisodeIndex > 0);
+            btnPrevEpisode.setAlpha(currentEpisodeIndex > 0 ? 1f : 0.3f);
+        }
+        if (btnNextEpisode != null) {
+            btnNextEpisode.setEnabled(currentEpisodeIndex < episodesList.length() - 1);
+            btnNextEpisode.setAlpha(currentEpisodeIndex < episodesList.length() - 1 ? 1f : 0.3f);
+        }
+    }
+
+    /** 切换到指定分P（外部调用入口，处理服务未就绪情况） */
+    private void switchToEpisode(int index) {
+        if (episodesList == null || index < 0 || index >= episodesList.length()) return;
+
+        currentEpisodeIndex = index;
+        updateEpisodeInfo();
+        tvEpisodeInfo.setText("加载中…");
+
+        if (playbackService == null) {
+            // 服务尚未绑定，缓存请求
+            pendingEpisodeIndex = index;
+            return;
+        }
+        doSwitchEpisode(index);
+    }
+
+    /** 实际执行分P切换（playbackService 必须非 null） */
+    private void doSwitchEpisode(int index) {
+        final int idx = index;
+        executor.execute(() -> {
+            try {
+                JSONObject ep = episodesList.getJSONObject(idx);
+                long cid = ep.optLong("cid", 0);
+                if (cid == 0) {
+                    runOnUiThread(() -> tvEpisodeInfo.setText("获取失败"));
+                    return;
+                }
+
+                String videoUrl = ContentTypeUtil.fetchBilibiliPlayUrlSync(bvid, cid, null);
+                if (videoUrl != null) {
+                    final String fUrl = videoUrl;
+                    runOnUiThread(() -> {
+                        String title = getIntent().getStringExtra("audio_title");
+                        String referer = getIntent().getStringExtra("referer_url");
+                        playbackService.play(fUrl, title, referer);
+                        updateEpisodeInfo();
+                    });
+                } else {
+                    runOnUiThread(() -> tvEpisodeInfo.setText("获取失败"));
+                }
+            } catch (Exception e) {
+                runOnUiThread(() -> tvEpisodeInfo.setText("切换失败"));
+            }
+        });
     }
 }

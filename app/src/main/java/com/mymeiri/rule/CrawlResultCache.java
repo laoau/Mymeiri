@@ -7,6 +7,7 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.mymeiri.MyApplication;
 import com.mymeiri.ui.fragment1.NewsItem;
+import com.mymeiri.util.AppGson;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,7 +25,7 @@ public class CrawlResultCache {
     private static final String KEY_DATA = "tabs_data";
 
     private static SharedPreferences prefs;
-    private static final Gson gson = new Gson();
+    private static final Gson gson = AppGson.get();
 
     /** 确保 prefs 已初始化 */
     private static SharedPreferences prefs() {
