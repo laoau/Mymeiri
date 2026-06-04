@@ -60,7 +60,11 @@
       "Bash(python3 -m json.tool:*)",
       "Bash(python3:*)",
       "mcp__context-manager__get_file_summary",
-      "WebFetch(domain:deepwiki.com)"
+      "WebFetch(domain:deepwiki.com)",
+      "Bash(git config:*)",
+      "Bash(git init:*)",
+      "Bash(git remote:*)",
+      "Bash(git add:*)"
     ]
   }
 }
