@@ -17,6 +17,8 @@ import java.util.concurrent.Executors;
  */
 public class ArticleCleaner {
 
+    private static final String TAG = "ArticleCleaner";
+
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     /**
@@ -47,7 +49,7 @@ public class ArticleCleaner {
 
                 callback.onSuccess(articleHtml);
             } catch (Exception e) {
-                AppLogger.e("ArticleCleaner", "抓取/清理失败: " + url, e);
+                AppLogger.e(TAG, "抓取/清理失败: " + url, e);
                 callback.onError(e.getMessage());
             }
         });
@@ -79,7 +81,9 @@ public class ArticleCleaner {
                     (!h.isEmpty() && Integer.parseInt(h) < 200)) {
                     iframe.remove();
                 }
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException e) {
+                AppLogger.w(TAG, "iframe 尺寸解析失败: w=" + w + " h=" + h, e);
+            }
         }
 
         // 按常见 ID 移除

@@ -18,6 +18,8 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
@@ -30,6 +32,11 @@ import javax.xml.xpath.XPathFactory;
  * 核心流程：fetchDocument / fetchRawText（抓取）-> parse / parseByJson（解析）-> 回调
  */
 public class CrawlExecutor {
+
+    private static final String TAG = "CrawlExecutor";
+
+    /** 共享线程池，避免每次爬取都创建新线程 */
+    private static final ExecutorService executor = Executors.newCachedThreadPool();
 
     /**
      * 爬取结果回调
@@ -74,12 +81,15 @@ public class CrawlExecutor {
                                 int maxResults,
                                 Callback callback) {
         final String preSignUrl = url;
-        new Thread(() -> {
+        executor.submit(() -> {
             final String targetUrl = wbiSignEnabled ? WbiSigner.sign(preSignUrl) : preSignUrl;
             try {
                 // 请求间隔（防反爬）
                 if (requestDelay > 0) {
-                    try { Thread.sleep(requestDelay); } catch (InterruptedException ignored) {}
+                    try { Thread.sleep(requestDelay); } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        AppLogger.w(TAG, "请求延迟被中断");
+                    }
                 }
 
                 List<NewsItem> result;
@@ -131,10 +141,10 @@ public class CrawlExecutor {
             } catch (Exception e) {
                 String errorDetail = e.getClass().getSimpleName() + ": " +
                         (e.getMessage() != null ? e.getMessage() : "(无错误信息)");
-                AppLogger.e("CrawlExecutor", "execute() 抓取失败: " + errorDetail, e);
+                AppLogger.e(TAG, "execute() 抓取失败: " + errorDetail, e);
                 callback.onError("抓取失败: " + errorDetail);
             }
-        }).start();
+        });
     }
 
     /** 判断结果是否为空，分发到 onSuccess / onError */
@@ -175,7 +185,7 @@ public class CrawlExecutor {
                               int maxResults,
                               DebugCallback callback) {
         final String preSignUrl = url;
-        new Thread(() -> {
+        executor.submit(() -> {
             final String targetUrl = wbiSignEnabled ? WbiSigner.sign(preSignUrl) : preSignUrl;
             try {
                 String rawBody = null;
@@ -233,10 +243,10 @@ public class CrawlExecutor {
             } catch (Exception e) {
                 String errorDetail = e.getClass().getSimpleName() + ": " +
                         (e.getMessage() != null ? e.getMessage() : "(无错误信息)");
-                AppLogger.e("CrawlExecutor", "debugExecute() 调试失败: " + errorDetail, e);
+                AppLogger.e(TAG, "debugExecute() 调试失败: " + errorDetail, e);
                 callback.onError("调试失败: " + errorDetail);
             }
-        }).start();
+        });
     }
 
     /** 判断调试结果是否为空，分发到 onResult / onError */
@@ -304,13 +314,12 @@ public class CrawlExecutor {
                         conn.header(entry.getKey(), entry.getValue());
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                AppLogger.w(TAG, "解析请求头 JSON 失败", e);
+            }
         }
     }
 
-    /**
-     * 解析网页入口：根据 selectorType 选择 CSS 或 XPath 解析方式
-     */
     static List<NewsItem> parse(Document doc, String selectorType,
                                 String itemSelector, String titleSelector,
                                 String linkSelector, String imageSelector,
@@ -704,8 +713,8 @@ public class CrawlExecutor {
                         result.add(newsItem);
                     }
                 }
-            } catch (Exception ignored) {
-                // 某个元素的 text 不是合法 JSON，跳过
+            } catch (Exception e) {
+                AppLogger.w(TAG, "parseByCssThenJson: 元素 text 不是合法 JSON，跳过", e);
             }
         }
 
@@ -788,7 +797,9 @@ public class CrawlExecutor {
             if (hasIndex) {
                 try {
                     index = Integer.parseInt(part.substring(bracketStart + 1, bracketEnd));
-                } catch (NumberFormatException ignored) {}
+                } catch (NumberFormatException e) {
+                    AppLogger.w(TAG, "navigateToJsonArray: 下标解析失败: " + part, e);
+                }
             }
 
             List<JsonElement> next = new ArrayList<>();
@@ -931,7 +942,9 @@ public class CrawlExecutor {
                                 return navigateToJsonString(item, rest);
                             }
                         }
-                    } catch (NumberFormatException ignored) {}
+                    } catch (NumberFormatException e) {
+                        AppLogger.w(TAG, "navigateToJsonString: 下标解析失败", e);
+                    }
                 }
             }
             return "";
@@ -1041,7 +1054,7 @@ public class CrawlExecutor {
                                      String extractStart,
                                      String extractEnd,
                                      OnFieldExtracted callback) {
-        new Thread(() -> {
+        executor.submit(() -> {
             try {
                 String value = "";
 
@@ -1060,8 +1073,9 @@ public class CrawlExecutor {
                         if (root != null) {
                             value = navigateToJsonString(root, selector);
                         }
-                    } catch (Exception ignored) {
+                    } catch (Exception e) {
                         // JSON 解析失败（如截取结果不是合法 JSON），value 保持空字符串
+                        AppLogger.w(TAG, "extractField: JSON 解析失败", e);
                     }
                     
 
@@ -1080,7 +1094,9 @@ public class CrawlExecutor {
                                     value = node.getTextContent();
                                 }
                             }
-                        } catch (Exception ignored) {}
+                        } catch (Exception e) {
+                            AppLogger.w(TAG, "XPath evaluate 失败", e);
+                        }
                     } else {
                         // CSS 模式
                         String[] parts = parseSelectorAttr(selector);
@@ -1110,10 +1126,11 @@ public class CrawlExecutor {
                 final String result = value;
                 callback.onResult(result);
             } catch (Exception e) {
+                AppLogger.e(TAG, "extractField() 提取失败", e);
                 callback.onError(e.getClass().getSimpleName() + ": " +
                         (e.getMessage() != null ? e.getMessage() : "(无错误信息)"));
             }
-        }).start();
+        });
     }
 
     /** 兼容旧调用（不带截取参数的 extractField） */
@@ -1144,7 +1161,7 @@ public class CrawlExecutor {
                                       String detailExtractStart,
                                       String detailExtractEnd,
                                       CallbackDetail callback) {
-        new Thread(() -> {
+        executor.submit(() -> {
             try {
                 // B站视频详情页：专用提取器（从 __INITIAL_STATE__ 解析）
                 if (!detailExtractEnabled && url != null && url.contains("bilibili.com/video/")) {
@@ -1243,7 +1260,9 @@ public class CrawlExecutor {
                         XPath xpath = XPathFactory.newInstance().newXPath();
                         try {
                             title = xpath.evaluate(titleSel, w3cDoc);
-                        } catch (Exception ignored) {}
+                        } catch (Exception e) {
+                            AppLogger.w(TAG, "XPath evaluate 失败", e);
+                        }
                     } else {
                         Element titleEl = doc.selectFirst(titleSel);
                         if (titleEl != null) title = titleEl.text();
@@ -1259,10 +1278,10 @@ public class CrawlExecutor {
                 String cleanHtml = ArticleCleaner.buildArticleHtml(title, bodyHtml, url);
                 callback.onSuccess(cleanHtml);
             } catch (Exception e) {
-                AppLogger.e("CrawlExecutor", "extractDetail() 提取详情页失败: " + url, e);
+                AppLogger.e(TAG, "extractDetail() 提取详情页失败: " + url, e);
                 callback.onError(e.getMessage());
             }
-        }).start();
+        });
     }
 
     /** 兼容旧调用（不带截取参数的 extractDetail） */
