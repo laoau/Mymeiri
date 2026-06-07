@@ -435,6 +435,11 @@ public class Fragment1 extends Fragment {
                 rule.isWbiSignEnabled(),
                 rule.getRequestDelay(),
                 rule.getMaxResults(),
+                rule.getUserAgents(),
+                rule.isPaginationEnabled(),
+                rule.getPaginationParamName(),
+                rule.getPaginationMaxPages(),
+                rule.isPaginationDedupByTitle(),
                 new CrawlExecutor.Callback() {
                     @Override
                     public void onSuccess(List<NewsItem> items) {

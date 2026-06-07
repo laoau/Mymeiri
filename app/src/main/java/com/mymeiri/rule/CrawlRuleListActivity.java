@@ -226,6 +226,11 @@ public class CrawlRuleListActivity extends AppCompatActivity {
                         rule.isWbiSignEnabled(),
                         rule.getRequestDelay(),
                         rule.getMaxResults(),
+                        rule.getUserAgents(),
+                        rule.isPaginationEnabled(),
+                        rule.getPaginationParamName(),
+                        rule.getPaginationMaxPages(),
+                        rule.isPaginationDedupByTitle(),
                         new CrawlExecutor.Callback() {
                             @Override
                             public void onSuccess(List<NewsItem> items) {
@@ -317,6 +322,11 @@ public class CrawlRuleListActivity extends AppCompatActivity {
                 rule.isWbiSignEnabled(),
                 rule.getRequestDelay(),
                 rule.getMaxResults(),
+                rule.getUserAgents(),
+                rule.isPaginationEnabled(),
+                rule.getPaginationParamName(),
+                rule.getPaginationMaxPages(),
+                rule.isPaginationDedupByTitle(),
                 new CrawlExecutor.Callback() {
                     @Override
                     public void onSuccess(List<com.mymeiri.ui.fragment1.NewsItem> items) {
@@ -459,6 +469,20 @@ public class CrawlRuleListActivity extends AppCompatActivity {
                     getString(R.string.rule_import_partial, result.success, result.skipped),
                     Toast.LENGTH_LONG).show();
         }
+
+        // 如果有继承警告，弹窗显示
+        if (result.hasWarnings()) {
+            StringBuilder msg = new StringBuilder();
+            msg.append("以下规则的父规则继承可能存在问题：\n\n");
+            for (String w : result.warnings) {
+                msg.append("• ").append(w).append("\n");
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("导入警告")
+                    .setMessage(msg.toString())
+                    .setPositiveButton(R.string.rule_cancel, null)
+                    .show();
+        }
     }
 
     /** 展示 JSON 格式说明弹窗 */
@@ -494,7 +518,9 @@ public class CrawlRuleListActivity extends AppCompatActivity {
                 .setTitle("JSON 格式说明")
                 .setMessage("必填字段: name, url, itemSelector, titleSelector, linkSelector\n\n"
                         + "可选字段: selectorType(默认css), imageSelector, timeSelector, "
-                        + "summarySelector, targetTab, headers\n\n"
+                        + "summarySelector, targetTab, headers, userAgents, "
+                        + "paginationEnabled, paginationParamName, paginationMaxPages, "
+                        + "paginationDedupByTitle, extendsRuleName\n\n"
                         + "示例:\n" + example)
                 .setPositiveButton(R.string.rule_cancel, null)
                 .setNeutralButton("复制示例", (d, w) -> {

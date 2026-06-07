@@ -62,8 +62,75 @@
 - MVVM 模式：Fragment + ViewModel + Repository
 - 详情页跳转：`ContentTypeUtil.openUrl()` 统一入口
 - 爬虫引擎：`CrawlExecutor`（支持 CSS/XPath/JSON 三种选择器）
+- CSS 选择器语法：
+  - `a@@href` → 提取 href 属性
+  - `a@@html` → 提取 innerHTML
+  - `a@@sylt@@between(前缀,后缀)` → 先提取属性值，再从中截取前缀和后缀之间的内容。**CSS/XPath/JSON 三种模式的所有字段选择器均支持** `@@between()` 语法。如果参数值中包含逗号，用 `\,` 转义。
+  - 多字段拼接：`a@@href||{timestamp}` 或 `.title||-||.subtitle`（`||` 奇数段偶数段交替模式）
+- 从页面提取到的链接（linkSelector/imageSelector）同样支持 `{timestamp}` 等占位符，经过 `resolveUrl()` 时自动替换
 - 规则存储：SharedPreferences（Gson 序列化）
-- 图片加载：Glide
+
+### 占位符语法
+`CrawlExecutor.preprocessString()` 统一处理所有字符串占位符，URL、请求头值均支持：
+
+| 占位符 | 含义 |
+|--------|------|
+| `{timestamp}` | 当前 Unix 时间戳（秒） |
+| `{random}` | 随机 6 位数字 |
+| `{page}` | 分页页码（仅分页模式下有效，替换 URL 中 `{page}` 而非追加参数） |
+| `{ua}` | 从 UA 池随机选取一个 User-Agent（仅在请求头值中使用） |
+| `{yyyy}` | 当前年份 4 位 |
+| `{MM}` | 当前月份 2 位 (01-12) |
+| `{dd}` | 当前日 2 位 (01-31) |
+| `{yyyyMMdd}` | 紧凑日期 8 位 |
+| `{yyyy-MM-dd}` | 标准日期 |
+
+日期支持偏移：`{yyyyMMdd-1}`=昨天，`{yyyy-MM-dd+7}`=一周后，`{MM-1}`=上月，`{dd+3}`=三天后。
+
+请求头值中可用 `{ua}` 占位符，自动从 UA 池随机选取一个替换：
+```
+{"User-Agent": "{ua}", "Referer": "https://example.com"}
+```
+
+### 规则继承
+- 字段 `extendsRuleName` 指定父规则名称
+- 子规则中 null/空字段自动从父规则继承（导入导出各自独立）
+- 支持链式继承；循环引用自动检测并断开
+- 父规则通常 `enabled=false`，不创建 Tab
+- EditRuleDialog 中编辑继承规则时，空字段会显示 hint 提示父规则的值
+
+### User-Agent 池
+- 字段 `userAgents`：JSON 数组 `["UA1","UA2"]`
+- 每次请求随机选取一个；为 null 时使用默认 UA
+- 也可在自定义请求头中用 `{ua}` 占位符引用
+
+### 分页遍历
+- 字段 `paginationEnabled` + `paginationParamName` + `paginationMaxPages`
+- 自动拼接 URL + `?参数名=页码`，空结果页自动停止
+- 如果 URL 中包含 `{page}` 占位符，则替换 `{page}` 而非追加查询参数（适用于路径式分页，如 `/page/{page}/`）
+- `paginationDedupByTitle`：为 true 时按标题去重（避免跨页重复条目）
+- 调试时实际请求的 URL 会显示在结果弹窗顶部
+
+### CrawlRequest Builder API
+`CrawlExecutor.execute(CrawlRequest, Callback)` 提供 Builder 模式替代 24 参数长签名：
+```java
+CrawlRequest req = new CrawlRequest.Builder()
+    .url("https://example.com")
+    .selectorType("css")
+    .itemSelector(".item")
+    .titleSelector("h2 a")
+    .linkSelector("a")
+    .userAgentsJson("[\"UA1\",\"UA2\"]")
+    .paginationEnabled(true)
+    .paginationParamName("page")
+    .paginationMaxPages(10)
+    .paginationDedupByTitle(true)
+    .build();
+CrawlExecutor.execute(req, callback);
+```
+
+### 导入规则警告
+从 JSON 导入规则时，如果某规则的 `extendsRuleName` 指向的父规则既不在已有规则中也不在导入集合中，会生成警告信息。导入完成后弹窗列出所有未解析的继承引用。
 
 ### 包结构
 ```

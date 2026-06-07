@@ -48,6 +48,15 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
     /** 详情页选择器类型："css" / "xpath" / "json" */
     private String currentDetailSelectorType = "css";
 
+    // ========== UI 控件（保存/调试方法需要访问） ==========
+    private CheckBox cbContentIsJson, cbSearchMode, cbExtractMode, cbWbiSign;
+    private CheckBox cbPagination, cbDetailExtract;
+    private EditText etRequestDelay, etMaxResults, etUserAgents;
+    private EditText etPaginationParam, etPaginationMax, etExtendsRule;
+    private EditText etSearchParamName, etExtractStart, etExtractEnd;
+    private EditText etDetailExtractStart, etDetailExtractEnd;
+    private EditText etDetailFilterSelectors;
+
     /**
      * 创建 EditRuleDialog 实例
      * @param rule 已有规则对象（编辑模式）或 null（新建模式）
@@ -99,24 +108,24 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         EditText etDetailTime = view.findViewById(R.id.et_detail_time_selector);
         EditText etDetailImage = view.findViewById(R.id.et_detail_image_selector);
         EditText etDetailVideo = view.findViewById(R.id.et_detail_video_selector);
-        EditText etDetailFilterSelectors = view.findViewById(R.id.et_detail_filter_selectors);
+        etDetailFilterSelectors = view.findViewById(R.id.et_detail_filter_selectors);
         RadioButton rbDetailCss = view.findViewById(R.id.rb_detail_css);
         RadioButton rbDetailXpath = view.findViewById(R.id.rb_detail_xpath);
         RadioButton rbDetailJson = view.findViewById(R.id.rb_detail_json);
         View layoutDetailSelectorType = view.findViewById(R.id.layout_detail_selector_type);
-        EditText etRequestDelay = view.findViewById(R.id.et_request_delay);
-        EditText etMaxResults = view.findViewById(R.id.et_max_results);
+        etRequestDelay = view.findViewById(R.id.et_request_delay);
+        etMaxResults = view.findViewById(R.id.et_max_results);
 
         // 详情页字符串截取
-        CheckBox cbDetailExtract = view.findViewById(R.id.cb_detail_extract);
+        cbDetailExtract = view.findViewById(R.id.cb_detail_extract);
         View layoutDetailExtractDelimiters = view.findViewById(R.id.layout_detail_extract_delimiters);
-        EditText etDetailExtractStart = view.findViewById(R.id.et_detail_extract_start);
-        EditText etDetailExtractEnd = view.findViewById(R.id.et_detail_extract_end);
+        etDetailExtractStart = view.findViewById(R.id.et_detail_extract_start);
+        etDetailExtractEnd = view.findViewById(R.id.et_detail_extract_end);
 
         RadioButton rbCss = view.findViewById(R.id.rb_css);
         RadioButton rbXpath = view.findViewById(R.id.rb_xpath);
         RadioButton rbJson = view.findViewById(R.id.rb_json);
-        CheckBox cbContentIsJson = view.findViewById(R.id.cb_content_is_json);
+        cbContentIsJson = view.findViewById(R.id.cb_content_is_json);
         View layoutJsonArrayPath = view.findViewById(R.id.layout_json_array_path);
         EditText etJsonArrayPath = view.findViewById(R.id.et_json_array_path);
         TextView tvHelpTitle = view.findViewById(R.id.tv_help_title);
@@ -126,19 +135,32 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         Button btnCancel = view.findViewById(R.id.btn_cancel_rule);
 
         // ========== 搜索模式 ==========
-        CheckBox cbSearchMode = view.findViewById(R.id.cb_search_mode);
+        cbSearchMode = view.findViewById(R.id.cb_search_mode);
         View layoutSearchParam = view.findViewById(R.id.layout_search_param);
-        EditText etSearchParamName = view.findViewById(R.id.et_search_param_name);
+        etSearchParamName = view.findViewById(R.id.et_search_param_name);
 
         // ========== 字符串截取模式 ==========
-        CheckBox cbExtractMode = view.findViewById(R.id.cb_extract_mode);
+        cbExtractMode = view.findViewById(R.id.cb_extract_mode);
         View layoutExtractDelimiters = view.findViewById(R.id.layout_extract_delimiters);
         View layoutExtractHint = view.findViewById(R.id.layout_extract_hint);
-        EditText etExtractStart = view.findViewById(R.id.et_extract_start);
-        EditText etExtractEnd = view.findViewById(R.id.et_extract_end);
+        etExtractStart = view.findViewById(R.id.et_extract_start);
+        etExtractEnd = view.findViewById(R.id.et_extract_end);
 
         // ========== WBI 签名 ==========
-        CheckBox cbWbiSign = view.findViewById(R.id.cb_wbi_sign);
+        cbWbiSign = view.findViewById(R.id.cb_wbi_sign);
+
+        // ========== User-Agent 池 ==========
+        etUserAgents = view.findViewById(R.id.et_user_agents);
+
+        // ========== 分页遍历 ==========
+        cbPagination = view.findViewById(R.id.cb_pagination);
+        View layoutPaginationConfig = view.findViewById(R.id.layout_pagination_config);
+        etPaginationParam = view.findViewById(R.id.et_pagination_param);
+        etPaginationMax = view.findViewById(R.id.et_pagination_max);
+
+        // ========== 规则继承 ==========
+        etExtendsRule = view.findViewById(R.id.et_extends_rule);
+        Button btnSelectParentRule = view.findViewById(R.id.btn_select_parent_rule);
 
         // ========== 详情页字符串截取复选框切换 ==========
         cbDetailExtract.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -260,6 +282,34 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
             // CSS → 截取内容当作 HTML 解析；XPath → 当作 XML 解析；JSON → 当作 JSON 解析
         });
 
+        // ========== 分页复选框切换 ==========
+        cbPagination.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            layoutPaginationConfig.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+        });
+
+        // ========== 父规则选择按钮 ==========
+        btnSelectParentRule.setOnClickListener(v -> {
+            // 通过 getParentFragment 或 activity 获取规则列表
+            if (getActivity() == null) return;
+            RuleViewModel vm = new androidx.lifecycle.ViewModelProvider(getActivity()).get(RuleViewModel.class);
+            java.util.List<CrawlRule> allRules = vm.getAllRules().getValue();
+            if (allRules == null || allRules.isEmpty()) {
+                Toast.makeText(getContext(), "暂无可用规则", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String[] names = new String[allRules.size()];
+            for (int i = 0; i < allRules.size(); i++) {
+                names[i] = allRules.get(i).getName();
+            }
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("选择父规则")
+                    .setItems(names, (dialog, which) -> {
+                        etExtendsRule.setText(names[which]);
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+        });
+
         // 编辑模式预填数据
         if (existingRule != null) {
             etName.setText(existingRule.getName());
@@ -362,6 +412,59 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 etMaxResults.setText(String.valueOf(existingRule.getMaxResults()));
             }
 
+            // UA 池预填
+            if (existingRule.getUserAgents() != null) {
+                etUserAgents.setText(existingRule.getUserAgents());
+            }
+
+            // 分页预填
+            if (existingRule.isPaginationEnabled()) {
+                cbPagination.setChecked(true);
+                layoutPaginationConfig.setVisibility(View.VISIBLE);
+                if (existingRule.getPaginationParamName() != null) {
+                    etPaginationParam.setText(existingRule.getPaginationParamName());
+                }
+                if (existingRule.getPaginationMaxPages() > 0) {
+                    etPaginationMax.setText(String.valueOf(existingRule.getPaginationMaxPages()));
+                }
+            } else {
+                cbPagination.setChecked(false);
+                layoutPaginationConfig.setVisibility(View.GONE);
+            }
+
+            // 规则继承预填
+            if (existingRule.getExtendsRuleName() != null) {
+                etExtendsRule.setText(existingRule.getExtendsRuleName());
+            }
+
+            // 继承字段视觉提示：子规则中空字段显示父规则的值
+            if (existingRule.getExtendsRuleName() != null && getActivity() != null) {
+                RuleViewModel parentVm = new androidx.lifecycle.ViewModelProvider(getActivity()).get(RuleViewModel.class);
+                java.util.List<CrawlRule> allRules = parentVm.getAllRules().getValue();
+                if (allRules != null) {
+                    for (CrawlRule parent : allRules) {
+                        if (existingRule.getExtendsRuleName().equals(parent.getName())) {
+                            setInheritedHint(etUrl, existingRule.getUrl(), parent.getUrl());
+                            setInheritedHint(etItemSelector, existingRule.getItemSelector(), parent.getItemSelector());
+                            setInheritedHint(etTitleSelector, existingRule.getTitleSelector(), parent.getTitleSelector());
+                            setInheritedHint(etLinkSelector, existingRule.getLinkSelector(), parent.getLinkSelector());
+                            setInheritedHint(etImageSelector, existingRule.getImageSelector(), parent.getImageSelector());
+                            setInheritedHint(etTimeSelector, existingRule.getTimeSelector(), parent.getTimeSelector());
+                            setInheritedHint(etSummarySelector, existingRule.getSummarySelector(), parent.getSummarySelector());
+                            setInheritedHint(etHeaders, existingRule.getHeaders(), parent.getHeaders());
+                            setInheritedHint(etUserAgents, existingRule.getUserAgents(), parent.getUserAgents());
+                            setInheritedHint(etPaginationParam, existingRule.getPaginationParamName(), parent.getPaginationParamName());
+                            setInheritedHint(etDetailContent, existingRule.getDetailContentSelector(), parent.getDetailContentSelector());
+                            setInheritedHint(etDetailTitle, existingRule.getDetailTitleSelector(), parent.getDetailTitleSelector());
+                            setInheritedHint(etDetailTime, existingRule.getDetailTimeSelector(), parent.getDetailTimeSelector());
+                            setInheritedHint(etDetailImage, existingRule.getDetailImageSelector(), parent.getDetailImageSelector());
+                            setInheritedHint(etDetailVideo, existingRule.getDetailVideoSelector(), parent.getDetailVideoSelector());
+                            break;
+                        }
+                    }
+                }
+            }
+
             String st = existingRule.getSelectorType();
             if ("json".equals(st)) {
                 rbJson.setChecked(true);
@@ -426,51 +529,25 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 return;
             }
 
-            Toast.makeText(getContext(), R.string.rule_debugging, Toast.LENGTH_SHORT).show();
-
-            int debugMaxResults;
-            try {
-                debugMaxResults = Integer.parseInt(etMaxResults.getText().toString().trim());
-            } catch (NumberFormatException e) {
-                debugMaxResults = 0;
+            // 选择器语法校验
+            String validationMsg = validateSelectors(currentSelectorType,
+                    itemSelector, titleSelector, linkSelector,
+                    imageSelector, timeSelector, summarySelector);
+            if (validationMsg != null) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("选择器语法警告")
+                        .setMessage(validationMsg)
+                        .setPositiveButton("忽略并继续", (d,w) -> doDebug(url, itemSelector, titleSelector,
+                                linkSelector, imageSelector, timeSelector, summarySelector,
+                                headersJson, jsonArrayPath))
+                        .setNegativeButton("返回修改", null)
+                        .show();
+                return;
             }
 
-            // 传入所有选择器，跟实际执行一模一样的逻辑
-            CrawlExecutor.debug(url, currentSelectorType,
-                    itemSelector, titleSelector, linkSelector,
-                    imageSelector, timeSelector, summarySelector,
-                    headersJson.isEmpty() ? null : headersJson,
-                    cbContentIsJson.isChecked(),
-                    jsonArrayPath.isEmpty() ? null : jsonArrayPath,
-                    cbExtractMode.isChecked(),
-                    etExtractStart.getText().toString().trim(),
-                    etExtractEnd.getText().toString().trim(),
-                    cbWbiSign.isChecked(),
-                    debugMaxResults,
-                    new CrawlExecutor.DebugCallback() {
-                        private String lastRawBody;
-
-                        @Override
-                        public void onRawResponse(String rawBody) {
-                            lastRawBody = rawBody;
-                        }
-
-                        @Override
-                        public void onResult(List<NewsItem> items) {
-                            if (getActivity() == null) return;
-                            getActivity().runOnUiThread(() -> {
-                                showDebugResultDialog(items, lastRawBody);
-                            });
-                        }
-
-                        @Override
-                        public void onError(String errorMessage) {
-                            if (getActivity() == null) return;
-                            getActivity().runOnUiThread(() -> {
-                                showDebugErrorDialog(errorMessage, lastRawBody);
-                            });
-                        }
-                    });
+            doDebug(url, itemSelector, titleSelector,
+                    linkSelector, imageSelector, timeSelector, summarySelector,
+                    headersJson, jsonArrayPath);
         });
 
         // 详情页调试按钮
@@ -537,77 +614,26 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 return;
             }
 
-            CrawlRule rule;
-            if (existingRule != null) {
-                rule = existingRule;
-                rule.setName(name);
-                rule.setUrl(url);
-                rule.setItemSelector(itemSelector);
-                rule.setTitleSelector(titleSelector);
-                rule.setLinkSelector(linkSelector);
-                rule.setImageSelector(imageSelector);
-                rule.setTimeSelector(timeSelector);
-                rule.setSummarySelector(summarySelector);
-                rule.setTargetTab(targetTab);
-                rule.setSelectorType(currentSelectorType);
-                rule.setContentIsJson(cbContentIsJson.isChecked());
-                rule.setContentJsonArrayPath(jsonArrayPath.isEmpty() ? null : jsonArrayPath);
-                rule.setHeaders(headersJson.isEmpty() ? null : headersJson);
-                rule.setDetailContentSelector(detailContent.isEmpty() ? null : detailContent);
-                rule.setDetailTitleSelector(detailTitle.isEmpty() ? null : detailTitle);
-                rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
-                rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
-                rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
-                rule.setDetailFilterSelectors(etDetailFilterSelectors.getText().toString().trim().isEmpty()
-                        ? null : etDetailFilterSelectors.getText().toString().trim());
-                rule.setDetailSelectorType(currentDetailSelectorType);
-                rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
-                rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
-                rule.setDetailExtractEndDelimiter(cbDetailExtract.isChecked() ? etDetailExtractEnd.getText().toString().trim() : null);
-                rule.setSearchEnabled(cbSearchMode.isChecked());
-                rule.setSearchParamName(cbSearchMode.isChecked() ? etSearchParamName.getText().toString().trim() : null);
-                rule.setExtractEnabled(cbExtractMode.isChecked());
-                rule.setExtractStartDelimiter(cbExtractMode.isChecked() ? etExtractStart.getText().toString().trim() : null);
-                rule.setExtractEndDelimiter(cbExtractMode.isChecked() ? etExtractEnd.getText().toString().trim() : null);
-                rule.setWbiSignEnabled(cbWbiSign.isChecked());
-                // 请求间隔 / 最大结果数
-                String delayStr = etRequestDelay.getText().toString().trim();
-                rule.setRequestDelay(delayStr.isEmpty() ? 0 : Long.parseLong(delayStr));
-                String maxStr = etMaxResults.getText().toString().trim();
-                rule.setMaxResults(maxStr.isEmpty() ? 0 : Integer.parseInt(maxStr));
-            } else {
-                rule = new CrawlRule(name, url, itemSelector, titleSelector,
-                        linkSelector, imageSelector, timeSelector,
-                        summarySelector, targetTab);
-                rule.setSelectorType(currentSelectorType);
-                rule.setContentIsJson(cbContentIsJson.isChecked());
-                rule.setContentJsonArrayPath(jsonArrayPath.isEmpty() ? null : jsonArrayPath);
-                rule.setHeaders(headersJson.isEmpty() ? null : headersJson);
-                rule.setDetailContentSelector(detailContent.isEmpty() ? null : detailContent);
-                rule.setDetailTitleSelector(detailTitle.isEmpty() ? null : detailTitle);
-                rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
-                rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
-                rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
-                rule.setDetailFilterSelectors(etDetailFilterSelectors.getText().toString().trim().isEmpty()
-                        ? null : etDetailFilterSelectors.getText().toString().trim());
-                rule.setDetailSelectorType(currentDetailSelectorType);
-                rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
-                rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
-                rule.setDetailExtractEndDelimiter(cbDetailExtract.isChecked() ? etDetailExtractEnd.getText().toString().trim() : null);
-                rule.setSearchEnabled(cbSearchMode.isChecked());
-                rule.setSearchParamName(cbSearchMode.isChecked() ? etSearchParamName.getText().toString().trim() : null);
-                rule.setExtractEnabled(cbExtractMode.isChecked());
-                rule.setExtractStartDelimiter(cbExtractMode.isChecked() ? etExtractStart.getText().toString().trim() : null);
-                rule.setExtractEndDelimiter(cbExtractMode.isChecked() ? etExtractEnd.getText().toString().trim() : null);
-                rule.setWbiSignEnabled(cbWbiSign.isChecked());
-                // 请求间隔 / 最大结果数
-                String delayStr = etRequestDelay.getText().toString().trim();
-                rule.setRequestDelay(delayStr.isEmpty() ? 0 : Long.parseLong(delayStr));
-                String maxStr = etMaxResults.getText().toString().trim();
-                rule.setMaxResults(maxStr.isEmpty() ? 0 : Integer.parseInt(maxStr));
+            // 选择器语法校验
+            String valMsg = validateSelectors(currentSelectorType,
+                    itemSelector, titleSelector, linkSelector,
+                    imageSelector, timeSelector, summarySelector);
+            if (valMsg != null) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("选择器语法警告")
+                        .setMessage(valMsg)
+                        .setPositiveButton("忽略并保存", (d,w) -> doSave(name, url, itemSelector,
+                                titleSelector, linkSelector, imageSelector, timeSelector,
+                                summarySelector, targetTab, headersJson, jsonArrayPath,
+                                detailContent, detailTitle, detailTime, detailImage, detailVideo))
+                        .setNegativeButton("返回修改", null)
+                        .show();
+                return;
             }
 
-            if (listener != null) listener.onSave(rule);
+            doSave(name, url, itemSelector, titleSelector, linkSelector, imageSelector,
+                    timeSelector, summarySelector, targetTab, headersJson, jsonArrayPath,
+                    detailContent, detailTitle, detailTime, detailImage, detailVideo);
             dismiss();
         });
 
@@ -788,6 +814,101 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 });
     }
 
+    /** 执行保存（从校验逻辑中抽出的公共方法） */
+    private void doSave(String name, String url, String itemSelector,
+                        String titleSelector, String linkSelector,
+                        String imageSelector, String timeSelector,
+                        String summarySelector, String targetTab,
+                        String headersJson, String jsonArrayPath,
+                        String detailContent, String detailTitle,
+                        String detailTime, String detailImage,
+                        String detailVideo) {
+        CrawlRule rule;
+        if (existingRule != null) {
+            rule = existingRule;
+            rule.setName(name);
+            rule.setUrl(url);
+            rule.setItemSelector(itemSelector);
+            rule.setTitleSelector(titleSelector);
+            rule.setLinkSelector(linkSelector);
+            rule.setImageSelector(imageSelector);
+            rule.setTimeSelector(timeSelector);
+            rule.setSummarySelector(summarySelector);
+            rule.setTargetTab(targetTab);
+            rule.setSelectorType(currentSelectorType);
+            rule.setContentIsJson(cbContentIsJson.isChecked());
+            rule.setContentJsonArrayPath(jsonArrayPath.isEmpty() ? null : jsonArrayPath);
+            rule.setHeaders(headersJson.isEmpty() ? null : headersJson);
+            rule.setDetailContentSelector(detailContent.isEmpty() ? null : detailContent);
+            rule.setDetailTitleSelector(detailTitle.isEmpty() ? null : detailTitle);
+            rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
+            rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
+            rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
+            rule.setDetailFilterSelectors(etDetailFilterSelectors.getText().toString().trim().isEmpty()
+                    ? null : etDetailFilterSelectors.getText().toString().trim());
+            rule.setDetailSelectorType(currentDetailSelectorType);
+            rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
+            rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
+            rule.setDetailExtractEndDelimiter(cbDetailExtract.isChecked() ? etDetailExtractEnd.getText().toString().trim() : null);
+            rule.setSearchEnabled(cbSearchMode.isChecked());
+            rule.setSearchParamName(cbSearchMode.isChecked() ? etSearchParamName.getText().toString().trim() : null);
+            rule.setExtractEnabled(cbExtractMode.isChecked());
+            rule.setExtractStartDelimiter(cbExtractMode.isChecked() ? etExtractStart.getText().toString().trim() : null);
+            rule.setExtractEndDelimiter(cbExtractMode.isChecked() ? etExtractEnd.getText().toString().trim() : null);
+            rule.setWbiSignEnabled(cbWbiSign.isChecked());
+            String delayStr = etRequestDelay.getText().toString().trim();
+            rule.setRequestDelay(delayStr.isEmpty() ? 0 : Long.parseLong(delayStr));
+            String maxStr = etMaxResults.getText().toString().trim();
+            rule.setMaxResults(maxStr.isEmpty() ? 0 : Integer.parseInt(maxStr));
+            rule.setUserAgents(etUserAgents.getText().toString().trim().isEmpty()
+                    ? null : etUserAgents.getText().toString().trim());
+            rule.setPaginationEnabled(cbPagination.isChecked());
+            rule.setPaginationParamName(cbPagination.isChecked() ? etPaginationParam.getText().toString().trim() : null);
+            String pageMaxStr = etPaginationMax.getText().toString().trim();
+            rule.setPaginationMaxPages(pageMaxStr.isEmpty() ? 0 : Integer.parseInt(pageMaxStr));
+            rule.setExtendsRuleName(etExtendsRule.getText().toString().trim().isEmpty()
+                    ? null : etExtendsRule.getText().toString().trim());
+        } else {
+            rule = new CrawlRule(name, url, itemSelector, titleSelector,
+                    linkSelector, imageSelector, timeSelector,
+                    summarySelector, targetTab);
+            rule.setSelectorType(currentSelectorType);
+            rule.setContentIsJson(cbContentIsJson.isChecked());
+            rule.setContentJsonArrayPath(jsonArrayPath.isEmpty() ? null : jsonArrayPath);
+            rule.setHeaders(headersJson.isEmpty() ? null : headersJson);
+            rule.setDetailContentSelector(detailContent.isEmpty() ? null : detailContent);
+            rule.setDetailTitleSelector(detailTitle.isEmpty() ? null : detailTitle);
+            rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
+            rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
+            rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
+            rule.setDetailFilterSelectors(etDetailFilterSelectors.getText().toString().trim().isEmpty()
+                    ? null : etDetailFilterSelectors.getText().toString().trim());
+            rule.setDetailSelectorType(currentDetailSelectorType);
+            rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
+            rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
+            rule.setDetailExtractEndDelimiter(cbDetailExtract.isChecked() ? etDetailExtractEnd.getText().toString().trim() : null);
+            rule.setSearchEnabled(cbSearchMode.isChecked());
+            rule.setSearchParamName(cbSearchMode.isChecked() ? etSearchParamName.getText().toString().trim() : null);
+            rule.setExtractEnabled(cbExtractMode.isChecked());
+            rule.setExtractStartDelimiter(cbExtractMode.isChecked() ? etExtractStart.getText().toString().trim() : null);
+            rule.setExtractEndDelimiter(cbExtractMode.isChecked() ? etExtractEnd.getText().toString().trim() : null);
+            rule.setWbiSignEnabled(cbWbiSign.isChecked());
+            String delayStr = etRequestDelay.getText().toString().trim();
+            rule.setRequestDelay(delayStr.isEmpty() ? 0 : Long.parseLong(delayStr));
+            String maxStr = etMaxResults.getText().toString().trim();
+            rule.setMaxResults(maxStr.isEmpty() ? 0 : Integer.parseInt(maxStr));
+            rule.setUserAgents(etUserAgents.getText().toString().trim().isEmpty()
+                    ? null : etUserAgents.getText().toString().trim());
+            rule.setPaginationEnabled(cbPagination.isChecked());
+            rule.setPaginationParamName(cbPagination.isChecked() ? etPaginationParam.getText().toString().trim() : null);
+            String pageMaxStr = etPaginationMax.getText().toString().trim();
+            rule.setPaginationMaxPages(pageMaxStr.isEmpty() ? 0 : Integer.parseInt(pageMaxStr));
+            rule.setExtendsRuleName(etExtendsRule.getText().toString().trim().isEmpty()
+                    ? null : etExtendsRule.getText().toString().trim());
+        }
+        if (listener != null) listener.onSave(rule);
+    }
+
     /** 展示详情页调试结果弹窗 */
     private void showDebugDetailResult(String message, String videoUrl) {
         if (getActivity() == null) return;
@@ -812,12 +933,105 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         builder.show();
     }
 
+    /** 执行调试爬取（从验证逻辑中抽出的公共方法） */
+    private void doDebug(String url, String itemSelector, String titleSelector,
+                         String linkSelector, String imageSelector, String timeSelector,
+                         String summarySelector, String headersJson, String jsonArrayPath) {
+        Toast.makeText(getContext(), R.string.rule_debugging, Toast.LENGTH_SHORT).show();
+
+        int debugMaxResults;
+        try {
+            debugMaxResults = Integer.parseInt(etMaxResults.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            debugMaxResults = 0;
+        }
+
+        String preprocessedUrl = CrawlExecutor.preprocessString(url);
+
+        CrawlExecutor.debug(url, currentSelectorType,
+                itemSelector, titleSelector, linkSelector,
+                imageSelector, timeSelector, summarySelector,
+                headersJson.isEmpty() ? null : headersJson,
+                cbContentIsJson.isChecked(),
+                jsonArrayPath.isEmpty() ? null : jsonArrayPath,
+                cbExtractMode.isChecked(),
+                etExtractStart.getText().toString().trim(),
+                etExtractEnd.getText().toString().trim(),
+                cbWbiSign.isChecked(),
+                debugMaxResults,
+                etUserAgents.getText().toString().trim().isEmpty()
+                        ? null : etUserAgents.getText().toString().trim(),
+                new CrawlExecutor.DebugCallback() {
+                    private String lastRawBody;
+
+                    @Override
+                    public void onRawResponse(String rawBody) {
+                        lastRawBody = rawBody;
+                    }
+
+                    @Override
+                    public void onResult(List<NewsItem> items) {
+                        if (getActivity() == null) return;
+                        getActivity().runOnUiThread(() -> {
+                            showDebugResultDialog(items, lastRawBody, preprocessedUrl);
+                        });
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        if (getActivity() == null) return;
+                        getActivity().runOnUiThread(() -> {
+                            showDebugErrorDialog(errorMessage, lastRawBody, preprocessedUrl);
+                        });
+                    }
+                });
+    }
+
+    /**
+     * 选择器语法校验：CSS/XPath 选择器格式检查
+     * @return null 表示通过，非 null 返回警告文本
+     */
+    private String validateSelectors(String selectorType,
+                                      String itemSelector, String titleSelector,
+                                      String linkSelector, String imageSelector,
+                                      String timeSelector, String summarySelector) {
+        if (!"css".equalsIgnoreCase(selectorType)) return null; // 只校验 CSS 模式
+        StringBuilder warns = new StringBuilder();
+
+        // 检查 CSS 选择器语法：用 Jsoup 尝试解析
+        String[] selectors = {itemSelector, titleSelector, linkSelector};
+        String[] names = {"列表项", "标题", "链接"};
+        if (imageSelector != null && !imageSelector.isEmpty()) {
+            selectors = new String[]{itemSelector, titleSelector, linkSelector, imageSelector};
+            names = new String[]{"列表项", "标题", "链接", "图片"};
+        }
+
+        for (int i = 0; i < selectors.length; i++) {
+            String sel = selectors[i];
+            if (sel.contains("||")) continue; // || 拼接不校验
+            // 剥离 @@attr 和 @@between 指令
+            String cssPart = sel;
+            int atIdx = sel.indexOf("@@");
+            if (atIdx > 0) cssPart = sel.substring(0, atIdx);
+            if (cssPart == null || cssPart.trim().isEmpty()) continue;
+            try {
+                org.jsoup.Jsoup.parse("<div></div>").select(cssPart.trim());
+            } catch (Exception e) {
+                if (warns.length() > 0) warns.append("\n");
+                warns.append("【").append(names[i]).append("】选择器语法可能有问题: ")
+                        .append(cssPart.trim()).append("\n  ").append(e.getMessage());
+            }
+        }
+        return warns.length() > 0 ? warns.toString() : null;
+    }
+
     /** 弹出 Dialog 展示调试结果（完整字段） */
-    private void showDebugResultDialog(List<NewsItem> items, String rawBody) {
+    private void showDebugResultDialog(List<NewsItem> items, String rawBody, String preprocessedUrl) {
         if (getContext() == null) return;
 
         // 构建显示文本
         StringBuilder sb = new StringBuilder();
+        sb.append("📌 实际请求 URL:\n").append(preprocessedUrl).append("\n\n");
         for (int i = 0; i < items.size(); i++) {
             NewsItem item = items.get(i);
             sb.append("━━━ 第 ").append(i + 1).append(" 条 ━━━\n");
@@ -853,11 +1067,12 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
     }
 
     /** 弹出 Dialog 展示调试错误 */
-    private void showDebugErrorDialog(String errorMessage, String rawBody) {
+    private void showDebugErrorDialog(String errorMessage, String rawBody, String preprocessedUrl) {
         if (getContext() == null) return;
+        String msg = "📌 实际请求 URL:\n" + preprocessedUrl + "\n\n" + errorMessage;
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
                 .setTitle("❌ 调试失败")
-                .setMessage(errorMessage)
+                .setMessage(msg)
                 .setPositiveButton("确定", null);
         if (rawBody != null) {
             builder.setNegativeButton("📄 原始响应", (d, w) -> showRawBodyDialog(rawBody));
@@ -917,7 +1132,18 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                     "• [N] 取数组第 N+1 个元素（从0开始）\n" +
                     "• 路径不存在返回空，不崩溃\n" +
                     "• 纯量数组自动展开为逗号分隔\n" +
-                    "• field1||sep||field2 拼接多字段"
+                    "• field1||sep||field2 拼接多字段\n\n" +
+                    "━━━ 占位符（URL 和请求头中可用） ━━━\n" +
+                    "{timestamp}  当前时间戳(秒)\n" +
+                    "{random}     随机6位数字\n" +
+                    "{yyyyMMdd}   今日日期(20250315)\n" +
+                    "{yyyy-MM-dd} 今日日期(2025-03-15)\n" +
+                    "{yyyyMMdd-1} 昨天, +7=一周后\n\n" +
+                    "━━━ 子串截取 @@between ━━━\n" +
+                    "字段@@between(前缀,后缀) 从属性值中间截取\n" +
+                    "例: data.url@@between([,]) → 去掉首尾[]\n" +
+                    "注意: 参数中的逗号用 \\, 转义" +
+                    ""
             );
         } else if ("xpath".equals(type)) {
             title.setText("📖 用法与示例（XPath）");
@@ -942,7 +1168,16 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                     "💡 提示:\n" +
                     "• 以 .// 开头表示相对当前列表项\n" +
                     "• @href / @src / @data-src 等属性直接写\n" +
-                    "• 支持任意属性: @data-xxx"
+                    "• 支持任意属性: @data-xxx\n\n" +
+                    "━━━ 占位符（URL 和请求头中可用） ━━━\n" +
+                    "{timestamp}  当前时间戳(秒)\n" +
+                    "{random}     随机6位数字\n" +
+                    "{yyyyMMdd}   今日日期(20250315)\n" +
+                    "{yyyy-MM-dd} 今日日期(2025-03-15)\n" +
+                    "{yyyyMMdd-1} 昨天, +7=一周后\n\n" +
+                    "━━━ 子串截取 @@between ━━━\n" +
+                    "字段@@between(前缀,后缀) 从属性值中间截取\n" +
+                    "例: .//a/@href@@between(/id/,?) → 提取URL中的ID"
             );
         } else if (contentIsJson) {
             title.setText("📖 CSS 选中 → JSON 解析");
@@ -963,7 +1198,16 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                     "4. 支持 || 拼接语法\n" +
                     "例: span包含 {\"title\":\"...\",\"url\":\"...\"} →\n" +
                     "   itemSelector=span\n" +
-                    "   titleSelector=title, linkSelector=url"
+                    "   titleSelector=title, linkSelector=url\n\n" +
+                    "━━━ 占位符（URL 和请求头中可用） ━━━\n" +
+                    "{timestamp}  当前时间戳(秒)\n" +
+                    "{random}     随机6位数字\n" +
+                    "{yyyyMMdd}   今日日期(20250315)\n" +
+                    "{yyyy-MM-dd} 今日日期(2025-03-15)\n" +
+                    "{yyyyMMdd-1} 昨天, +7=一周后\n\n" +
+                    "━━━ 子串截取 @@between ━━━\n" +
+                    "字段@@between(前缀,后缀) 从属性值中间截取\n" +
+                    "例: cover@@between(thumb:,|url) → 取封面图URL"
             );
         } else {
             title.setText("📖 用法与示例（CSS）");
@@ -996,7 +1240,22 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                     "  (如 img@@data-src)\n" +
                     "• @@html 取 innerHTML\n" +
                     "• 图片默认自动回退 data-src 等懒加载属性\n" +
-                    "• 选择器1||sep||选择器2 拼接多字段"
+                    "• 选择器1||sep||选择器2 拼接多字段\n" +
+                    "• @@attr@@between(前缀,后缀) 从属性值截取\n" +
+                    "  例: a@@href@@between(/detail/,?) → 取中间ID\n" +
+                    "  例: img@@data-src@@between(thumb:,|url)\n\n" +
+                    "━━━ 占位符（URL 和请求头中可用） ━━━\n" +
+                    "{timestamp}  当前时间戳(秒)\n" +
+                    "{random}     随机6位数字\n" +
+                    "{yyyyMMdd}   今日日期(20250315)\n" +
+                    "{yyyy-MM-dd} 今日日期(2025-03-15)\n" +
+                    "{yyyyMMdd-1} 昨天, +7=一周后\n\n" +
+                    "━━━ 子串截取 @@between ━━━\n" +
+                    "字段@@between(前缀,后缀) 从属性值中间截取\n" +
+                    "CSS/XPath/JSON 三种模式的所有字段均支持\n" +
+                    "例: a@@href@@between(/id/,?) → 提取URL中的ID\n" +
+                    "例: img@@data-src@@between(thumb:,|url)\n" +
+                    "例: data.url@@between([,]) → 去掉首尾[]"
             );
         }
     }
@@ -1028,6 +1287,13 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
             etImage.setHint("img（可选）");
             etTime.setHint(".time（可选）");
             etSummary.setHint(".desc（可选）");
+        }
+    }
+
+    /** 继承字段视觉提示：子规则该字段为空时，用灰色 hint 显示父规则的值 */
+    private void setInheritedHint(EditText et, String childValue, String parentValue) {
+        if ((childValue == null || childValue.isEmpty()) && parentValue != null && !parentValue.isEmpty()) {
+            et.setHint("继承自父规则: " + parentValue);
         }
     }
 }

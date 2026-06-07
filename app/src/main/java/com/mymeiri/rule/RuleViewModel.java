@@ -55,7 +55,110 @@ public class RuleViewModel extends AndroidViewModel {
         List<CrawlRule> rules = gson.fromJson(json,
                 new TypeToken<List<CrawlRule>>(){}.getType());
         if (rules == null) rules = new ArrayList<>();
+        resolveInheritance(rules);
         rulesLiveData.setValue(rules);
+    }
+
+    /**
+     * 解析规则继承：将每条规则的 extendsRuleName 解析为字段级继承
+     * 子规则中 null 或空的字段从父规则复制
+     * 支持链式继承（自动解析，循环引用时停止）
+     */
+    private void resolveInheritance(List<CrawlRule> rules) {
+        // 构建 name → CrawlRule 索引
+        java.util.Map<String, CrawlRule> nameIndex = new java.util.HashMap<>();
+        for (CrawlRule r : rules) {
+            if (r.getName() != null && !r.getName().isEmpty()) {
+                if (!nameIndex.containsKey(r.getName())) {
+                    nameIndex.put(r.getName(), r);
+                }
+            }
+        }
+
+        // 遍历每条规则，解析继承
+        for (CrawlRule child : rules) {
+            String parentName = child.getExtendsRuleName();
+            if (parentName == null || parentName.isEmpty()) continue;
+
+            // 防止循环继承：记录已访问的规则名
+            java.util.Set<String> visited = new java.util.HashSet<>();
+            visited.add(child.getName());
+
+            CrawlRule current = child;
+            while (parentName != null && !parentName.isEmpty()) {
+                CrawlRule parent = nameIndex.get(parentName);
+                if (parent == null) break; // 父规则不存在
+                if (visited.contains(parentName)) break; // 检测到循环
+
+                visited.add(parentName);
+
+                // 将父规则的非空字段复制到当前规则（仅复制 null/空的字段）
+                inheritFields(current, parent);
+                current = parent;
+                parentName = parent.getExtendsRuleName();
+            }
+        }
+    }
+
+    /** 将父规则的字段值复制到子规则（子规则为 null/空时才复制） */
+    private void inheritFields(CrawlRule child, CrawlRule parent) {
+        if (child.getUrl() == null || child.getUrl().isEmpty())
+            child.setUrl(parent.getUrl());
+        if (child.getItemSelector() == null || child.getItemSelector().isEmpty())
+            child.setItemSelector(parent.getItemSelector());
+        if (child.getTitleSelector() == null || child.getTitleSelector().isEmpty())
+            child.setTitleSelector(parent.getTitleSelector());
+        if (child.getLinkSelector() == null || child.getLinkSelector().isEmpty())
+            child.setLinkSelector(parent.getLinkSelector());
+        if (child.getImageSelector() == null || child.getImageSelector().isEmpty())
+            child.setImageSelector(parent.getImageSelector());
+        if (child.getTimeSelector() == null || child.getTimeSelector().isEmpty())
+            child.setTimeSelector(parent.getTimeSelector());
+        if (child.getSummarySelector() == null || child.getSummarySelector().isEmpty())
+            child.setSummarySelector(parent.getSummarySelector());
+        if (child.getTargetTab() == null || child.getTargetTab().isEmpty())
+            child.setTargetTab(parent.getTargetTab());
+        if (child.getSelectorType() == null || child.getSelectorType().isEmpty())
+            child.setSelectorType(parent.getSelectorType());
+        if (child.getHeaders() == null || child.getHeaders().isEmpty())
+            child.setHeaders(parent.getHeaders());
+        if (child.getContentJsonArrayPath() == null || child.getContentJsonArrayPath().isEmpty())
+            child.setContentJsonArrayPath(parent.getContentJsonArrayPath());
+        if (child.getDetailContentSelector() == null || child.getDetailContentSelector().isEmpty())
+            child.setDetailContentSelector(parent.getDetailContentSelector());
+        if (child.getDetailTitleSelector() == null || child.getDetailTitleSelector().isEmpty())
+            child.setDetailTitleSelector(parent.getDetailTitleSelector());
+        if (child.getDetailTimeSelector() == null || child.getDetailTimeSelector().isEmpty())
+            child.setDetailTimeSelector(parent.getDetailTimeSelector());
+        if (child.getDetailImageSelector() == null || child.getDetailImageSelector().isEmpty())
+            child.setDetailImageSelector(parent.getDetailImageSelector());
+        if (child.getDetailVideoSelector() == null || child.getDetailVideoSelector().isEmpty())
+            child.setDetailVideoSelector(parent.getDetailVideoSelector());
+        if (child.getDetailSelectorType() == null || child.getDetailSelectorType().isEmpty())
+            child.setDetailSelectorType(parent.getDetailSelectorType());
+        if (child.getDetailFilterSelectors() == null || child.getDetailFilterSelectors().isEmpty())
+            child.setDetailFilterSelectors(parent.getDetailFilterSelectors());
+        if (child.getExtractStartDelimiter() == null || child.getExtractStartDelimiter().isEmpty())
+            child.setExtractStartDelimiter(parent.getExtractStartDelimiter());
+        if (child.getExtractEndDelimiter() == null || child.getExtractEndDelimiter().isEmpty())
+            child.setExtractEndDelimiter(parent.getExtractEndDelimiter());
+        if (child.getSearchParamName() == null || child.getSearchParamName().isEmpty())
+            child.setSearchParamName(parent.getSearchParamName());
+        if (child.getUserAgents() == null || child.getUserAgents().isEmpty())
+            child.setUserAgents(parent.getUserAgents());
+        if (child.getPaginationParamName() == null || child.getPaginationParamName().isEmpty())
+            child.setPaginationParamName(parent.getPaginationParamName());
+
+        // boolean/int/long 字段：子规则为默认值时继承
+        if (!child.isContentIsJson()) child.setContentIsJson(parent.isContentIsJson());
+        if (!child.isSearchEnabled()) child.setSearchEnabled(parent.isSearchEnabled());
+        if (!child.isExtractEnabled()) child.setExtractEnabled(parent.isExtractEnabled());
+        if (!child.isWbiSignEnabled()) child.setWbiSignEnabled(parent.isWbiSignEnabled());
+        if (!child.isDetailExtractEnabled()) child.setDetailExtractEnabled(parent.isDetailExtractEnabled());
+        if (!child.isPaginationEnabled()) child.setPaginationEnabled(parent.isPaginationEnabled());
+        if (child.getRequestDelay() == 0) child.setRequestDelay(parent.getRequestDelay());
+        if (child.getMaxResults() == 0) child.setMaxResults(parent.getMaxResults());
+        if (child.getPaginationMaxPages() == 0) child.setPaginationMaxPages(parent.getPaginationMaxPages());
     }
 
     /** 保存到 SharedPreferences（JSON 格式），同时通知 LiveData 更新 */
@@ -167,8 +270,15 @@ public class RuleViewModel extends AndroidViewModel {
             existingKeys.add(makeDedupKey(r.getName(), r.getUrl()));
         }
 
+        // 构建已存在规则的 name 集合（用于检查继承引用）
+        java.util.Set<String> existingNames = new java.util.HashSet<>();
+        for (CrawlRule r : rules) {
+            if (r.getName() != null) existingNames.add(r.getName());
+        }
+
         int success = 0;
         int skipped = 0;
+        java.util.List<String> warnings = new java.util.ArrayList<>();
         for (CrawlRule rule : imported) {
             // 校验必填字段
             if (rule.getName() == null || rule.getName().trim().isEmpty()
@@ -199,13 +309,31 @@ public class RuleViewModel extends AndroidViewModel {
             rule.setEnabled(false);
             rules.add(rule);
             success++;
+
+            // 检查继承引用：父规则不在已存在集合中也不在本次导入集合中
+            if (rule.getExtendsRuleName() != null && !rule.getExtendsRuleName().isEmpty()) {
+                if (!existingNames.contains(rule.getExtendsRuleName())) {
+                    boolean foundInImport = false;
+                    for (CrawlRule r : imported) {
+                        if (rule.getExtendsRuleName().equals(r.getName())) {
+                            foundInImport = true;
+                            break;
+                        }
+                    }
+                    if (!foundInImport) {
+                        existingNames.add(rule.getExtendsRuleName()); // 避免重复警告
+                        warnings.add("规则「" + rule.getName() + "」继承的父规则「"
+                                + rule.getExtendsRuleName() + "」不存在，继承将无法生效");
+                    }
+                }
+            }
         }
 
         if (success > 0) {
             saveRules(rules);
         }
 
-        return new ImportResult(success, skipped, null);
+        return new ImportResult(success, skipped, null, warnings);
     }
 
     /** 生成去重标识：name + url 拼接，忽略首尾空格和大小写 */
@@ -219,12 +347,20 @@ public class RuleViewModel extends AndroidViewModel {
         public final int success;
         public final int skipped;
         public final String error;
+        public final java.util.List<String> warnings;
 
         public ImportResult(int success, int skipped, String error) {
+            this(success, skipped, error, new java.util.ArrayList<String>());
+        }
+
+        public ImportResult(int success, int skipped, String error, java.util.List<String> warnings) {
             this.success = success;
             this.skipped = skipped;
             this.error = error;
+            this.warnings = warnings != null ? warnings : new java.util.ArrayList<String>();
         }
+
+        public boolean hasWarnings() { return !warnings.isEmpty(); }
     }
 
     private List<CrawlRule> getCurrentRules() {

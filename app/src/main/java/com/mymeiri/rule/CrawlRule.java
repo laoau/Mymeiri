@@ -87,6 +87,24 @@ public class CrawlRule {
     /** 每次抓取保留的最大结果数（0 表示不限制） */
     private int maxResults;
 
+    // ========== 随机 User-Agent 池 ==========
+    /** JSON 数组格式的用户代理列表，如 ["UA1","UA2"]，为 null 时使用默认 UA */
+    private String userAgents;
+
+    // ========== 分页遍历 ==========
+    /** 是否启用分页 */
+    private boolean paginationEnabled;
+    /** URL 查询参数名，如 "page"、"p"、"offset" */
+    private String paginationParamName;
+    /** 最大页数（安全上限），默认 20 */
+    private int paginationMaxPages;
+    /** 分页去重是否同时按标题去重 */
+    private boolean paginationDedupByTitle;
+
+    // ========== 规则继承 ==========
+    /** 继承的规则名称（模板规则的 name），null 表示不继承 */
+    private String extendsRuleName;
+
     public CrawlRule() {}
 
     public CrawlRule(String name, String url, String itemSelector, String titleSelector,
@@ -259,4 +277,28 @@ public class CrawlRule {
 
     /** 判断是否曾成功运行过 */
     public boolean hasRun() { return runCount > 0; }
+
+    // ========== User-Agent 池 Getter/Setter ==========
+
+    public String getUserAgents() { return userAgents; }
+    public void setUserAgents(String userAgents) { this.userAgents = userAgents; }
+
+    // ========== 分页遍历 Getter/Setter ==========
+
+    public boolean isPaginationEnabled() { return paginationEnabled; }
+    public void setPaginationEnabled(boolean paginationEnabled) { this.paginationEnabled = paginationEnabled; }
+
+    public String getPaginationParamName() { return paginationParamName; }
+    public void setPaginationParamName(String paginationParamName) { this.paginationParamName = paginationParamName; }
+
+    public int getPaginationMaxPages() { return paginationMaxPages; }
+    public void setPaginationMaxPages(int paginationMaxPages) { this.paginationMaxPages = paginationMaxPages; }
+
+    public boolean isPaginationDedupByTitle() { return paginationDedupByTitle; }
+    public void setPaginationDedupByTitle(boolean v) { this.paginationDedupByTitle = v; }
+
+    // ========== 规则继承 Getter/Setter ==========
+
+    public String getExtendsRuleName() { return extendsRuleName; }
+    public void setExtendsRuleName(String extendsRuleName) { this.extendsRuleName = extendsRuleName; }
 }

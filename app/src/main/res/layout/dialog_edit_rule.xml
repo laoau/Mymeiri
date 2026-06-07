@@ -137,6 +137,66 @@
                     android:textSize="14sp"
                     android:id="@+id/et_target_tab" />
 
+                <!-- 规则继承 -->
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/surface_variant"
+                    android:paddingVertical="4dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/primary_dark"
+                    android:layout_marginTop="8dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="规则继承"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/primary_dark"
+                    android:text="继承自（父规则名称，留空不继承）" />
+
+                <LinearLayout
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginBottom="12dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:layout_height="wrap_content"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_edit_text"
+                        android:hint="选择父规则名称"
+                        android:padding="12dp"
+                        android:textSize="14sp"
+                        android:id="@+id/et_extends_rule" />
+
+                    <Button
+                        android:layout_height="wrap_content"
+                        android:layout_width="wrap_content"
+                        android:backgroundTint="@color/primary_container"
+                        android:textColor="@color/primary_dark"
+                        android:paddingHorizontal="12dp"
+                        android:textSize="13sp"
+                        style="@android:style/Widget.DeviceDefault.Button.Borderless"
+                        android:id="@+id/btn_select_parent_rule"
+                        android:text="选择" />
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:textSize="11sp"
+                    android:textColor="@color/nav_unselected"
+                    android:text="父规则通常设为禁用（不创建 Tab），子规则只需覆盖需要改的字段即可" />
+
                 <!-- 选择器配置 -->
                 <TextView
                     android:layout_height="wrap_content"
@@ -479,6 +539,29 @@
                     android:inputType="textMultiLine"
                     android:id="@+id/et_headers" />
 
+                <!-- User-Agent 池 -->
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/primary_dark"
+                    android:text="User-Agent 池（JSON 数组，留空使用默认 UA）" />
+
+                <EditText
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_edit_text"
+                    android:gravity="top"
+                    android:hint='["Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36"]'
+                    android:padding="12dp"
+                    android:textSize="13sp"
+                    android:minLines="2"
+                    android:maxLines="4"
+                    android:inputType="textMultiLine"
+                    android:id="@+id/et_user_agents" />
+
                 <!-- WBI 签名 -->
                 <CheckBox
                     android:layout_height="wrap_content"
@@ -640,6 +723,102 @@
                         android:text="JSON 路径则在截取内容中提取 JSON 字段；CSS/XPath 则截取内容作为 HTML/XML 解析" />
 
                 </LinearLayout>
+
+                <!-- 分页遍历 -->
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/surface_variant"
+                    android:paddingVertical="4dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/primary_dark"
+                    android:layout_marginTop="8dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="分页遍历"
+                    android:textStyle="bold" />
+
+                <CheckBox
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginBottom="4dp"
+                    android:paddingVertical="6dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/primary_dark"
+                    android:id="@+id/cb_pagination"
+                    android:text="启用分页（自动遍历多页，空页自动停止）" />
+
+                <LinearLayout
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:visibility="gone"
+                    android:orientation="horizontal"
+                    android:id="@+id/layout_pagination_config">
+
+                    <LinearLayout
+                        android:layout_height="wrap_content"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="参数名" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="如 page、p、offset"
+                            android:padding="10dp"
+                            android:textSize="13sp"
+                            android:id="@+id/et_pagination_param" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_height="wrap_content"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="最大页数" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="20"
+                            android:padding="10dp"
+                            android:textSize="13sp"
+                            android:inputType="number"
+                            android:id="@+id/et_pagination_max" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:textSize="11sp"
+                    android:textColor="@color/nav_unselected"
+                    android:text="分页 URL → URL + ?参数名=页码，遇到空结果自动停止" />
 
             </LinearLayout>
 

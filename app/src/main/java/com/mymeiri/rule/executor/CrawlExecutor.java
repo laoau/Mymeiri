@@ -15,9 +15,12 @@ import org.jsoup.select.Elements;
 import org.w3c.dom.NodeList;
 
 import java.net.URL;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -58,12 +61,67 @@ public class CrawlExecutor {
         void onError(String errorMessage);
     }
 
+    // ================== CrawlRequest API ==================
+
+    /**
+     * 使用 CrawlRequest 参数执行爬取（推荐方式）
+     */
+    public static void execute(CrawlRequest request, Callback callback) {
+        execute(
+                request.getUrl(), request.getSelectorType(),
+                request.getItemSelector(), request.getTitleSelector(),
+                request.getLinkSelector(), request.getImageSelector(),
+                request.getTimeSelector(), request.getSummarySelector(),
+                request.getHeadersJson(), request.isContentIsJson(),
+                request.getContentJsonArrayPath(),
+                request.getDetailSelectorsJson(),
+                request.isExtractEnabled(),
+                request.getExtractStartDelimiter(),
+                request.getExtractEndDelimiter(),
+                request.isWbiSignEnabled(),
+                request.getRequestDelay(),
+                request.getMaxResults(),
+                request.getUserAgentsJson(),
+                request.isPaginationEnabled(),
+                request.getPaginationParamName(),
+                request.getPaginationMaxPages(),
+                request.isPaginationDedupByTitle(),
+                callback
+        );
+    }
+
+    /**
+     * 使用 CrawlRequest 参数调试爬取
+     */
+    public static void debug(CrawlRequest request, DebugCallback callback) {
+        debug(
+                request.getUrl(), request.getSelectorType(),
+                request.getItemSelector(), request.getTitleSelector(),
+                request.getLinkSelector(), request.getImageSelector(),
+                request.getTimeSelector(), request.getSummarySelector(),
+                request.getHeadersJson(), request.isContentIsJson(),
+                request.getContentJsonArrayPath(),
+                request.isExtractEnabled(),
+                request.getExtractStartDelimiter(),
+                request.getExtractEndDelimiter(),
+                request.isWbiSignEnabled(),
+                request.getMaxResults(),
+                request.getUserAgentsJson(),
+                callback
+        );
+    }
+
     /**
      * 执行爬取（正式运行）
      * @param selectorType "css" / "xpath" / "json"
      * @param contentIsJson CSS模式下，选中元素的文本内容是否为JSON（为true时字段用JSON路径解析）
      * @param headersJson 自定义请求头（JSON 格式字符串），可以为 null
      * @param detailSelectorsJson 详情页选择器配置（JSON 字符串），可以为 null
+     * @param userAgentsJson JSON 数组格式的 UA 池，可以为 null
+     * @param paginationEnabled 是否启用分页遍历
+     * @param paginationParamName 分页参数名
+     * @param paginationMaxPages 最大页数
+     * @param paginationDedupByTitle 分页去重是否同时按标题去重
      * 在新线程中执行，通过 Callback 回调返回结果
      */
     public static void execute(String url, String selectorType,
@@ -79,65 +137,120 @@ public class CrawlExecutor {
                                 boolean wbiSignEnabled,
                                 long requestDelay,
                                 int maxResults,
+                                String userAgentsJson,
+                                boolean paginationEnabled,
+                                String paginationParamName,
+                                int paginationMaxPages,
+                                boolean paginationDedupByTitle,
                                 Callback callback) {
-        final String preSignUrl = url;
+        final String preprocessedUrl = preprocessString(url);
+        final boolean isPagination = paginationEnabled && paginationParamName != null && !paginationParamName.isEmpty();
+        final int maxPage = paginationMaxPages > 0 ? paginationMaxPages : 20;
+        final boolean usePagePlaceholder = isPagination && preprocessedUrl.contains("{page}");
+
         executor.submit(() -> {
-            final String targetUrl = wbiSignEnabled ? WbiSigner.sign(preSignUrl) : preSignUrl;
             try {
-                // 请求间隔（防反爬）
-                if (requestDelay > 0) {
-                    try { Thread.sleep(requestDelay); } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        AppLogger.w(TAG, "请求延迟被中断");
+                List<NewsItem> allResults = new ArrayList<>();
+
+                int pageCount = isPagination ? maxPage : 1;
+                for (int page = 1; page <= pageCount; page++) {
+                    // 构建分页 URL：{page} 路径占位符优先，否则用 ?param=N
+                    String pageUrl;
+                    if (isPagination) {
+                        if (usePagePlaceholder) {
+                            pageUrl = preprocessedUrl.replace("{page}", String.valueOf(page));
+                        } else {
+                            String sep = preprocessedUrl.contains("?") ? "&" : "?";
+                            pageUrl = preprocessedUrl + sep + paginationParamName + "=" + page;
+                        }
+                    } else {
+                        pageUrl = preprocessedUrl;
                     }
+                    final String targetUrl = wbiSignEnabled ? WbiSigner.sign(pageUrl) : pageUrl;
+
+                    // 请求间隔（防反爬），后续页也遵循
+                    if (requestDelay > 0 && (page > 1 || !isPagination)) {
+                        try { Thread.sleep(requestDelay); } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            AppLogger.w(TAG, "请求延迟被中断");
+                        }
+                    }
+
+                    List<NewsItem> pageResults;
+
+                    // ===== 字符串截取模式：从原始源码中截取开始~结束之间的内容作为 JSON 解析 =====
+                    if (extractEnabled && extractStartDelimiter != null && !extractStartDelimiter.isEmpty()
+                            && extractEndDelimiter != null && !extractEndDelimiter.isEmpty()) {
+                        String rawBody = fetchRawText(targetUrl, headersJson, userAgentsJson);
+                        String extracted = extractBetween(rawBody, extractStartDelimiter, extractEndDelimiter);
+                        if (extracted == null || extracted.isEmpty()) {
+                            if (isPagination) break; // 分页模式下空页自动停止
+                            callback.onError("未找到标记 \"" + extractStartDelimiter + "\" 和 \"" + extractEndDelimiter + "\" 之间的内容");
+                            return;
+                        }
+                        pageResults = parseByJson(extracted, targetUrl,
+                                itemSelector, titleSelector, linkSelector,
+                                imageSelector, timeSelector, summarySelector);
+                    }
+                    else if ("json".equalsIgnoreCase(selectorType)) {
+                        String rawBody = fetchRawText(targetUrl, headersJson, userAgentsJson);
+                        pageResults = parseByJson(rawBody, targetUrl,
+                                itemSelector, titleSelector, linkSelector,
+                                imageSelector, timeSelector, summarySelector);
+                    } else if (contentIsJson && "css".equalsIgnoreCase(selectorType)) {
+                        String rawBody = fetchRawText(targetUrl, headersJson, userAgentsJson);
+                        pageResults = parseByCssThenJson(rawBody, targetUrl,
+                                itemSelector, titleSelector, linkSelector,
+                                imageSelector, timeSelector, summarySelector,
+                                contentJsonArrayPath);
+                    } else {
+                        Document doc = fetchDocument(targetUrl, headersJson, userAgentsJson);
+                        pageResults = parse(doc, selectorType,
+                                itemSelector, titleSelector, linkSelector,
+                                imageSelector, timeSelector, summarySelector);
+                    }
+
+                    if (isPagination && pageResults.isEmpty()) {
+                        break; // 分页模式下空页自动停止
+                    }
+
+                    // 合并结果（去重 URL，可选按标题去重）
+                    for (NewsItem item : pageResults) {
+                        boolean duplicate = false;
+                        for (NewsItem existing : allResults) {
+                            if (item.getDetailUrl() != null && item.getDetailUrl().equals(existing.getDetailUrl())) {
+                                duplicate = true;
+                                break;
+                            }
+                            if (paginationDedupByTitle && item.getTitle() != null && item.getTitle().equals(existing.getTitle())) {
+                                duplicate = true;
+                                break;
+                            }
+                        }
+                        if (!duplicate) {
+                            allResults.add(item);
+                        }
+                    }
+
+                    // 非分页模式：只跑一次
+                    if (!isPagination) break;
                 }
 
-                List<NewsItem> result;
-
-                // ===== 字符串截取模式：从原始源码中截取开始~结束之间的内容作为 JSON 解析 =====
-                if (extractEnabled && extractStartDelimiter != null && !extractStartDelimiter.isEmpty()
-                        && extractEndDelimiter != null && !extractEndDelimiter.isEmpty()) {
-                    String rawBody = fetchRawText(targetUrl, headersJson);
-                    String extracted = extractBetween(rawBody, extractStartDelimiter, extractEndDelimiter);
-                    if (extracted == null || extracted.isEmpty()) {
-                        callback.onError("未找到标记 \"" + extractStartDelimiter + "\" 和 \"" + extractEndDelimiter + "\" 之间的内容");
-                        return;
-                    }
-                    result = parseByJson(extracted, targetUrl,
-                            itemSelector, titleSelector, linkSelector,
-                            imageSelector, timeSelector, summarySelector);
-                }
-                else if ("json".equalsIgnoreCase(selectorType)) {
-                    // JSON 模式：获取原始响应体，用 JSON 路径解析
-                    String rawBody = fetchRawText(targetUrl, headersJson);
-                    result = parseByJson(rawBody, targetUrl,
-                            itemSelector, titleSelector, linkSelector,
-                            imageSelector, timeSelector, summarySelector);
-                } else if (contentIsJson && "css".equalsIgnoreCase(selectorType)) {
-                    // CSS+JSON 混合模式：CSS 选元素取其 text() 作为 JSON 解析
-                    String rawBody = fetchRawText(targetUrl, headersJson);
-                    result = parseByCssThenJson(rawBody, targetUrl,
-                            itemSelector, titleSelector, linkSelector,
-                            imageSelector, timeSelector, summarySelector,
-                            contentJsonArrayPath);
-                } else {
-                    // CSS / XPath 模式：解析 HTML
-                    Document doc = fetchDocument(targetUrl, headersJson);
-                    result = parse(doc, selectorType,
-                            itemSelector, titleSelector, linkSelector,
-                            imageSelector, timeSelector, summarySelector);
-                }
                 // 设置详情页选择器配置
                 if (detailSelectorsJson != null && !detailSelectorsJson.isEmpty()) {
-                    for (NewsItem item : result) {
+                    for (NewsItem item : allResults) {
                         item.setDetailSelectors(detailSelectorsJson);
                     }
                 }
                 // 限制最大结果数
-                if (maxResults > 0 && result.size() > maxResults) {
-                    result = new ArrayList<>(result.subList(0, maxResults));
+                int finalMax = maxResults;
+                List<NewsItem> finalResult;
+                if (finalMax > 0 && allResults.size() > finalMax) {
+                    finalResult = new ArrayList<>(allResults.subList(0, finalMax));
+                } else {
+                    finalResult = allResults;
                 }
-                dispatchResult(result, callback);
+                dispatchResult(finalResult, callback);
             } catch (Exception e) {
                 String errorDetail = e.getClass().getSimpleName() + ": " +
                         (e.getMessage() != null ? e.getMessage() : "(无错误信息)");
@@ -183,17 +296,18 @@ public class CrawlExecutor {
                               String extractEndDelimiter,
                               boolean wbiSignEnabled,
                               int maxResults,
+                              String userAgentsJson,
                               DebugCallback callback) {
-        final String preSignUrl = url;
+        final String preprocessedUrl = preprocessString(url);
         executor.submit(() -> {
-            final String targetUrl = wbiSignEnabled ? WbiSigner.sign(preSignUrl) : preSignUrl;
+            final String targetUrl = wbiSignEnabled ? WbiSigner.sign(preprocessedUrl) : preprocessedUrl;
             try {
                 String rawBody = null;
 
                 // ===== 字符串截取模式 =====
                 if (extractEnabled && extractStartDelimiter != null && !extractStartDelimiter.isEmpty()
                         && extractEndDelimiter != null && !extractEndDelimiter.isEmpty()) {
-                    rawBody = fetchRawText(targetUrl, headersJson);
+                    rawBody = fetchRawText(targetUrl, headersJson, userAgentsJson);
                     String extracted = extractBetween(rawBody, extractStartDelimiter, extractEndDelimiter);
                     if (extracted == null || extracted.isEmpty()) {
                         callback.onError("未找到标记 \"" + extractStartDelimiter + "\" 和 \"" + extractEndDelimiter + "\" 之间的内容");
@@ -214,14 +328,14 @@ public class CrawlExecutor {
                     dispatchDebugResult(result, callback);
                 }
                 else if ("json".equalsIgnoreCase(selectorType)) {
-                    rawBody = fetchRawText(targetUrl, headersJson);
+                    rawBody = fetchRawText(targetUrl, headersJson, userAgentsJson);
                     List<NewsItem> result = parseByJson(rawBody, targetUrl,
                             itemSelector, titleSelector, linkSelector,
                             imageSelector, timeSelector, summarySelector);
                     callback.onRawResponse(rawBody);
                     dispatchDebugResult(result, callback);
                 } else if (contentIsJson && "css".equalsIgnoreCase(selectorType)) {
-                    rawBody = fetchRawText(targetUrl, headersJson);
+                    rawBody = fetchRawText(targetUrl, headersJson, userAgentsJson);
                     List<NewsItem> result = parseByCssThenJson(rawBody, targetUrl,
                             itemSelector, titleSelector, linkSelector,
                             imageSelector, timeSelector, summarySelector,
@@ -229,7 +343,7 @@ public class CrawlExecutor {
                     callback.onRawResponse(rawBody);
                     dispatchDebugResult(result, callback);
                 } else {
-                    Document doc = fetchDocument(targetUrl, headersJson);
+                    Document doc = fetchDocument(targetUrl, headersJson, userAgentsJson);
                     rawBody = doc.outerHtml();
                     List<NewsItem> result = parse(doc, selectorType,
                             itemSelector, titleSelector, linkSelector,
@@ -282,28 +396,28 @@ public class CrawlExecutor {
      * 抓取网页：使用 Jsoup 建立 HTTP 连接
      * 如果传入了自定义请求头（JSON 格式），则逐条设置到连接中
      */
-    private static Document fetchDocument(String url, String headersJson) throws Exception {
+    private static Document fetchDocument(String url, String headersJson, String userAgentsJson) throws Exception {
         org.jsoup.Connection conn = Jsoup.connect(url)
-                .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+                .userAgent(pickUserAgent(userAgentsJson))
                 .timeout(15000);
-        applyHeaders(conn, headersJson);
+        applyHeaders(conn, headersJson, userAgentsJson);
         return conn.get();
     }
 
     /**
      * 抓取原始响应体（用于 JSON 模式）
      */
-    private static String fetchRawText(String url, String headersJson) throws Exception {
+    private static String fetchRawText(String url, String headersJson, String userAgentsJson) throws Exception {
         org.jsoup.Connection conn = Jsoup.connect(url)
-                .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+                .userAgent(pickUserAgent(userAgentsJson))
                 .timeout(15000)
                 .ignoreContentType(true);
-        applyHeaders(conn, headersJson);
+        applyHeaders(conn, headersJson, userAgentsJson);
         return conn.execute().body();
     }
 
-    /** 将 JSON 格式的自定义请求头设置到 Jsoup 连接中 */
-    private static void applyHeaders(org.jsoup.Connection conn, String headersJson) {
+    /** 将 JSON 格式的自定义请求头设置到 Jsoup 连接中，支持预处理占位符 */
+    private static void applyHeaders(org.jsoup.Connection conn, String headersJson, String userAgentsJson) {
         if (headersJson != null && !headersJson.trim().isEmpty()) {
             try {
                 @SuppressWarnings("unchecked")
@@ -311,7 +425,14 @@ public class CrawlExecutor {
                         .fromJson(headersJson, Map.class);
                 if (headersMap != null) {
                     for (Map.Entry<String, String> entry : headersMap.entrySet()) {
-                        conn.header(entry.getKey(), entry.getValue());
+                        String value = entry.getValue();
+                        // {ua} 占位符：从 UA 池随机选取
+                        if (value != null && value.contains("{ua}")) {
+                            value = value.replace("{ua}", pickUserAgent(userAgentsJson));
+                        }
+                        // 通用占位符替换
+                        String processedValue = preprocessString(value);
+                        conn.header(entry.getKey(), processedValue);
                     }
                 }
             } catch (Exception e) {
@@ -358,18 +479,80 @@ public class CrawlExecutor {
      */
     static String extractCssValue(Elements matched, String mode, String baseUri) {
         if (matched.isEmpty()) return "";
-        if ("html".equalsIgnoreCase(mode)) {
-            return matched.html();
-        } else if (mode != null && !mode.isEmpty()) {
-            // 自定义属性提取
-            if (baseUri != null) {
-                String abs = matched.attr("abs:" + mode);
-                if (!abs.isEmpty()) return abs;
+
+        // 解析子串截取：attr@@between(prefix,suffix)
+        String substrPrefix = null, substrSuffix = null;
+        String actualMode = mode;
+        if (mode != null) {
+            int btIdx = mode.indexOf("@@between(");
+            if (btIdx > 0) {
+                actualMode = mode.substring(0, btIdx);
+                String expr = mode.substring(btIdx + 10);
+                if (expr.endsWith(")")) expr = expr.substring(0, expr.length() - 1);
+                int commaIdx = expr.indexOf(',');
+                if (commaIdx > 0) {
+                    substrPrefix = unescapeBetweenArg(expr.substring(0, commaIdx));
+                    substrSuffix = unescapeBetweenArg(expr.substring(commaIdx + 1));
+                }
             }
-            return matched.attr(mode);
-        } else {
-            return matched.text();
         }
+
+        String value;
+        if ("html".equalsIgnoreCase(actualMode)) {
+            value = matched.html();
+        } else if (actualMode != null && !actualMode.isEmpty()) {
+            if (baseUri != null) {
+                String abs = matched.attr("abs:" + actualMode);
+                if (!abs.isEmpty()) value = abs;
+                else value = matched.attr(actualMode);
+            } else {
+                value = matched.attr(actualMode);
+            }
+        } else {
+            value = matched.text();
+        }
+
+        // 应用子串截取
+        if (substrPrefix != null && substrSuffix != null && value != null && !value.isEmpty()) {
+            String extracted = extractBetween(value, substrPrefix, substrSuffix);
+            if (extracted != null) value = extracted;
+        }
+
+        return value;
+    }
+
+    /** 反转义 @@between 参数中的 \\, → , */
+    private static String unescapeBetweenArg(String s) {
+        return s.replace("\\,", ",");
+    }
+
+    /**
+     * 对提取到的值应用 @@between(prefix,suffix) 子串截取
+     * 如果 mode 中包含 @@between(...)，则从 value 中提取 prefix 和 suffix 之间的内容
+     */
+    static String applySubstringExtraction(String value, String mode) {
+        if (mode == null || value == null || value.isEmpty()) return value;
+        int btIdx = mode.indexOf("@@between(");
+        if (btIdx <= 0) return value;
+        String expr = mode.substring(btIdx + 10);
+        if (expr.endsWith(")")) expr = expr.substring(0, expr.length() - 1);
+        int commaIdx = expr.indexOf(',');
+        if (commaIdx <= 0) return value;
+        String prefix = unescapeBetweenArg(expr.substring(0, commaIdx));
+        String suffix = unescapeBetweenArg(expr.substring(commaIdx + 1));
+        String extracted = extractBetween(value, prefix, suffix);
+        return extracted != null ? extracted : value;
+    }
+
+    /**
+     * 从选择器/路径字符串中移除 @@between(prefix,suffix) 指令，返回纯选择器/路径
+     * 例如 "data.title@@between([,])" → "data.title"
+     */
+    static String stripBetweenDirective(String input) {
+        if (input == null) return null;
+        int idx = input.indexOf("@@between(");
+        if (idx <= 0) return input;
+        return input.substring(0, idx);
     }
 
     /**
@@ -446,15 +629,18 @@ public class CrawlExecutor {
                         String[] parts = parseSelectorAttr(linkSegs[i].trim());
                         Elements els = item.select(parts[0]);
                         String val;
-                        if ("html".equalsIgnoreCase(parts[1])) {
+                        String mode = parts[1];
+                        String cleanAttr = stripBetweenDirective(mode);
+                        if ("html".equalsIgnoreCase(cleanAttr)) {
                             val = els.html();
-                        } else if (parts[1] != null && !parts[1].isEmpty()) {
-                            val = els.attr("abs:" + parts[1]);
-                            if (val.isEmpty()) val = els.attr(parts[1]);
+                        } else if (cleanAttr != null && !cleanAttr.isEmpty()) {
+                            val = els.attr("abs:" + cleanAttr);
+                            if (val.isEmpty()) val = els.attr(cleanAttr);
                         } else {
                             val = els.attr("abs:href");
                             if (val.isEmpty()) val = els.attr("href");
                         }
+                        val = applySubstringExtraction(val, parts[1]);
                         if (val.isEmpty()) { link = ""; break; }
                         linkSb.append(val);
                     } else {
@@ -465,15 +651,18 @@ public class CrawlExecutor {
             } else {
                 String[] linkParts = parseSelectorAttr(linkSelector);
                 Elements linkEls = item.select(linkParts[0]);
-                if ("html".equalsIgnoreCase(linkParts[1])) {
+                String linkMode = linkParts[1];
+                String linkAttr = stripBetweenDirective(linkMode);
+                if ("html".equalsIgnoreCase(linkAttr)) {
                     link = linkEls.html();
-                } else if (linkParts[1] != null && !linkParts[1].isEmpty()) {
-                    link = linkEls.attr("abs:" + linkParts[1]);
-                    if (link.isEmpty()) link = linkEls.attr(linkParts[1]);
+                } else if (linkAttr != null && !linkAttr.isEmpty()) {
+                    link = linkEls.attr("abs:" + linkAttr);
+                    if (link.isEmpty()) link = linkEls.attr(linkAttr);
                 } else {
                     link = linkEls.attr("abs:href");
                     if (link.isEmpty()) link = linkEls.attr("href");
                 }
+                link = applySubstringExtraction(link, linkParts[1]);
             }
             link = resolveUrl(baseUri, link);
 
@@ -488,20 +677,26 @@ public class CrawlExecutor {
                             String[] parts = parseSelectorAttr(imgSegs[i].trim());
                             Elements els = item.select(parts[0]);
                             String val;
-                            if ("html".equalsIgnoreCase(parts[1])) {
+                            String mode = parts[1];
+                            String cleanAttr = stripBetweenDirective(mode);
+                            if ("html".equalsIgnoreCase(cleanAttr)) {
                                 val = els.html();
-                            } else if (parts[1] != null && !parts[1].isEmpty()) {
-                                val = els.attr("abs:" + parts[1]);
-                                if (val.isEmpty()) val = els.attr(parts[1]);
+                            } else if (cleanAttr != null && !cleanAttr.isEmpty()) {
+                                val = els.attr("abs:" + cleanAttr);
+                                if (val.isEmpty()) val = els.attr(cleanAttr);
                             } else {
                                 val = els.attr("abs:src");
                                 if (val.isEmpty()) val = els.attr("src");
                                 if (val.isEmpty()) val = els.attr("data-src");
                                 if (val.isEmpty()) val = els.attr("data-original");
+                                if (val.isEmpty()) val = els.attr("data-lazyload");
+                                if (val.isEmpty()) val = els.attr("data-lazy");
+                                if (val.isEmpty()) val = els.attr("data-echo");
                                 if (val.isEmpty()) val = els.attr("data-lazy-src");
                                 if (val.isEmpty()) val = els.attr("data-original-src");
                                 if (val.isEmpty()) val = els.attr("data-actualsrc");
                             }
+                            val = applySubstringExtraction(val, parts[1]);
                             if (val.isEmpty()) { image = ""; break; }
                             imgSb.append(val);
                         } else {
@@ -512,22 +707,28 @@ public class CrawlExecutor {
                 } else {
                     String[] imgParts = parseSelectorAttr(imageSelector);
                     Elements imgEls = item.select(imgParts[0]);
-                    if (!imgParts[1].isEmpty()) {
-                        if ("html".equalsIgnoreCase(imgParts[1])) {
+                    String imgMode = imgParts[1];
+                    String imgAttr = stripBetweenDirective(imgMode);
+                    if (!imgAttr.isEmpty()) {
+                        if ("html".equalsIgnoreCase(imgAttr)) {
                             image = imgEls.html();
                         } else {
-                            image = imgEls.attr("abs:" + imgParts[1]);
-                            if (image.isEmpty()) image = imgEls.attr(imgParts[1]);
+                            image = imgEls.attr("abs:" + imgAttr);
+                            if (image.isEmpty()) image = imgEls.attr(imgAttr);
                         }
                     } else {
                         image = imgEls.attr("abs:src");
                         if (image.isEmpty()) image = imgEls.attr("src");
                         if (image.isEmpty()) image = imgEls.attr("data-src");
                         if (image.isEmpty()) image = imgEls.attr("data-original");
+                        if (image.isEmpty()) image = imgEls.attr("data-lazyload");
+                        if (image.isEmpty()) image = imgEls.attr("data-lazy");
+                        if (image.isEmpty()) image = imgEls.attr("data-echo");
                         if (image.isEmpty()) image = imgEls.attr("data-lazy-src");
                         if (image.isEmpty()) image = imgEls.attr("data-original-src");
                         if (image.isEmpty()) image = imgEls.attr("data-actualsrc");
                     }
+                    image = applySubstringExtraction(image, imgParts[1]);
                 }
                 image = resolveUrl(baseUri, image);
             }
@@ -575,16 +776,21 @@ public class CrawlExecutor {
         for (int i = 0; i < items.getLength(); i++) {
             org.w3c.dom.Node itemNode = items.item(i);
 
-            String title = safeXpath(xpath, titleXpath, itemNode);
-            String link = resolveUrl(baseUri, safeXpathFlexible(xpath, linkXpath, itemNode));
+            String rawTitle = safeXpath(xpath, stripBetweenDirective(titleXpath), itemNode);
+            String title = applySubstringExtraction(rawTitle, titleXpath);
+            String rawLink = safeXpathFlexible(xpath, stripBetweenDirective(linkXpath), itemNode);
+            String link = resolveUrl(baseUri, applySubstringExtraction(rawLink, linkXpath));
             String image = "";
             if (imageXpath != null && !imageXpath.isEmpty()) {
-                image = resolveUrl(baseUri, safeXpathFlexible(xpath, imageXpath, itemNode));
+                String rawImage = safeXpathFlexible(xpath, stripBetweenDirective(imageXpath), itemNode);
+                image = resolveUrl(baseUri, applySubstringExtraction(rawImage, imageXpath));
             }
-            String time = (timeXpath != null && !timeXpath.isEmpty())
+            String rawTime = (timeXpath != null && !timeXpath.isEmpty())
                     ? safeXpath(xpath, timeXpath, itemNode) : "";
-            String summary = (summaryXpath != null && !summaryXpath.isEmpty())
+            String time = applySubstringExtraction(rawTime, timeXpath);
+            String rawSummary = (summaryXpath != null && !summaryXpath.isEmpty())
                     ? safeXpath(xpath, summaryXpath, itemNode) : "";
+            String summary = applySubstringExtraction(rawSummary, summaryXpath);
 
             if (!title.isEmpty()) {
                 NewsItem newsItem = new NewsItem(title, image, time, summary);
@@ -631,16 +837,16 @@ public class CrawlExecutor {
      */
     static String resolveUrl(String baseUri, String url) {
         if (url == null || url.isEmpty() || baseUri == null || baseUri.isEmpty()) {
-            return url;
+            return preprocessString(url);
         }
         // 如果已经是绝对 URL（以协议开头），直接返回
         if (url.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
-            return url;
+            return preprocessString(url);
         }
         try {
-            return new URL(new URL(baseUri), url).toString();
+            return preprocessString(new URL(new URL(baseUri), url).toString());
         } catch (Exception e) {
-            return url;
+            return preprocessString(url);
         }
     }
 
@@ -698,14 +904,20 @@ public class CrawlExecutor {
                     if (element == null || !element.isJsonObject()) continue;
                     JsonObject obj = element.getAsJsonObject();
 
-                    String title = navigateToJsonString(obj, titlePath);
-                    String link = resolveUrl(baseUri, navigateToJsonString(obj, linkPath));
+                    String rawTitle = navigateToJsonString(obj, stripBetweenDirective(titlePath));
+                    String title = applySubstringExtraction(rawTitle, titlePath);
+                    String rawLink = navigateToJsonString(obj, stripBetweenDirective(linkPath));
+                    String link = resolveUrl(baseUri, applySubstringExtraction(rawLink, linkPath));
+                    String rawImage = (imagePath != null && !imagePath.isEmpty())
+                            ? navigateToJsonString(obj, stripBetweenDirective(imagePath)) : "";
                     String image = (imagePath != null && !imagePath.isEmpty())
-                            ? resolveUrl(baseUri, navigateToJsonString(obj, imagePath)) : "";
-                    String time = (timePath != null && !timePath.isEmpty())
+                            ? resolveUrl(baseUri, applySubstringExtraction(rawImage, imagePath)) : "";
+                    String rawTime = (timePath != null && !timePath.isEmpty())
                             ? navigateToJsonString(obj, timePath) : "";
-                    String summary = (summaryPath != null && !summaryPath.isEmpty())
+                    String time = applySubstringExtraction(rawTime, timePath);
+                    String rawSummary = (summaryPath != null && !summaryPath.isEmpty())
                             ? navigateToJsonString(obj, summaryPath) : "";
+                    String summary = applySubstringExtraction(rawSummary, summaryPath);
 
                     if (!title.isEmpty()) {
                         NewsItem newsItem = new NewsItem(title, image, time, summary);
@@ -742,14 +954,20 @@ public class CrawlExecutor {
             if (element == null || !element.isJsonObject()) continue;
             JsonObject obj = element.getAsJsonObject();
 
-            String title = navigateToJsonString(obj, titlePath);
-            String link = resolveUrl(baseUri, navigateToJsonString(obj, linkPath));
+            String rawTitle = navigateToJsonString(obj, stripBetweenDirective(titlePath));
+            String title = applySubstringExtraction(rawTitle, titlePath);
+            String rawLink = navigateToJsonString(obj, stripBetweenDirective(linkPath));
+            String link = resolveUrl(baseUri, applySubstringExtraction(rawLink, linkPath));
+            String rawImage = (imagePath != null && !imagePath.isEmpty())
+                    ? navigateToJsonString(obj, stripBetweenDirective(imagePath)) : "";
             String image = (imagePath != null && !imagePath.isEmpty())
-                    ? resolveUrl(baseUri, navigateToJsonString(obj, imagePath)) : "";
-            String time = (timePath != null && !timePath.isEmpty())
+                    ? resolveUrl(baseUri, applySubstringExtraction(rawImage, imagePath)) : "";
+            String rawTime = (timePath != null && !timePath.isEmpty())
                     ? navigateToJsonString(obj, timePath) : "";
-            String summary = (summaryPath != null && !summaryPath.isEmpty())
+            String time = applySubstringExtraction(rawTime, timePath);
+            String rawSummary = (summaryPath != null && !summaryPath.isEmpty())
                     ? navigateToJsonString(obj, summaryPath) : "";
+            String summary = applySubstringExtraction(rawSummary, summaryPath);
 
             if (!title.isEmpty()) {
                 NewsItem newsItem = new NewsItem(title, image, time, summary);
@@ -1060,7 +1278,7 @@ public class CrawlExecutor {
 
                 if ("json".equalsIgnoreCase(selectorType)) {
                     // JSON 路径模式（支持对象和数组根）
-                    String rawBody = fetchRawText(url, headersJson);
+                    String rawBody = fetchRawText(url, headersJson, null);
                     String jsonBody;
                     if (extractEnabled && extractStart != null && !extractStart.isEmpty()) {
                         jsonBody = extractBetween(rawBody, extractStart, extractEnd);
@@ -1071,22 +1289,24 @@ public class CrawlExecutor {
                     try {
                         JsonElement root = JsonParser.parseString(jsonBody);
                         if (root != null) {
-                            value = navigateToJsonString(root, selector);
+                            String cleanSel = stripBetweenDirective(selector);
+                            value = navigateToJsonString(root, cleanSel);
+                            value = applySubstringExtraction(value, selector);
                         }
                     } catch (Exception e) {
                         // JSON 解析失败（如截取结果不是合法 JSON），value 保持空字符串
                         AppLogger.w(TAG, "extractField: JSON 解析失败", e);
                     }
-                    
 
                 } else {
-                    Document doc = fetchDocument(url, headersJson);
+                    Document doc = fetchDocument(url, headersJson, null);
 
                     if ("xpath".equalsIgnoreCase(selectorType)) {
                         org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(doc);
                         XPath xpath = XPathFactory.newInstance().newXPath();
                         try {
-                            org.w3c.dom.Node node = (org.w3c.dom.Node) xpath.evaluate(selector, w3cDoc, XPathConstants.NODE);
+                            String cleanSel = stripBetweenDirective(selector);
+                            org.w3c.dom.Node node = (org.w3c.dom.Node) xpath.evaluate(cleanSel, w3cDoc, XPathConstants.NODE);
                             if (node != null) {
                                 if (node.getNodeType() == org.w3c.dom.Node.ATTRIBUTE_NODE) {
                                     value = node.getNodeValue();
@@ -1094,29 +1314,36 @@ public class CrawlExecutor {
                                     value = node.getTextContent();
                                 }
                             }
+                            value = applySubstringExtraction(value, selector);
                         } catch (Exception e) {
                             AppLogger.w(TAG, "XPath evaluate 失败", e);
                         }
                     } else {
                         // CSS 模式
                         String[] parts = parseSelectorAttr(selector);
+                        String cleanAttr = stripBetweenDirective(parts[1]);
                         Elements matched = doc.select(parts[0]);
                         if (!matched.isEmpty()) {
-                            if ("html".equalsIgnoreCase(parts[1])) {
+                            if ("html".equalsIgnoreCase(cleanAttr)) {
                                 value = matched.html();
-                            } else if (parts[1] != null && !parts[1].isEmpty()) {
-                                value = matched.attr("abs:" + parts[1]);
-                                if (value.isEmpty()) value = matched.attr(parts[1]);
+                            } else if (cleanAttr != null && !cleanAttr.isEmpty()) {
+                                value = matched.attr("abs:" + cleanAttr);
+                                if (value.isEmpty()) value = matched.attr(cleanAttr);
                             } else {
                                 value = matched.attr("abs:src");
                                 if (value.isEmpty()) value = matched.attr("src");
                                 if (value.isEmpty()) value = matched.attr("href");
                                 if (value.isEmpty()) value = matched.attr("data-src");
                                 if (value.isEmpty()) value = matched.attr("data-url");
+                                if (value.isEmpty()) value = matched.attr("data-original");
+                                if (value.isEmpty()) value = matched.attr("data-lazyload");
+                                if (value.isEmpty()) value = matched.attr("data-lazy");
+                                if (value.isEmpty()) value = matched.attr("data-echo");
                                 if (value.isEmpty()) value = matched.attr("data-video");
                                 if (value.isEmpty()) value = matched.text();
                             }
                         }
+                        value = applySubstringExtraction(value, parts[1]);
                     }
 
                     // 解析相对 URL
@@ -1200,7 +1427,7 @@ public class CrawlExecutor {
                 // 步骤1：获取原始内容（支持字符串截取）
                 String rawBody;
                 if (detailExtractEnabled && detailExtractStart != null && !detailExtractStart.isEmpty()) {
-                    rawBody = fetchRawText(url, null);
+                    rawBody = fetchRawText(url, null, null);
                     String extracted = extractBetween(rawBody, detailExtractStart, detailExtractEnd);
                     if (extracted == null) {
                         callback.onError("截取失败：未找到指定标记");
@@ -1221,7 +1448,7 @@ public class CrawlExecutor {
                     if (rawBody != null) {
                         jsonBody = rawBody;
                     } else {
-                        jsonBody = fetchRawText(url, null);
+                        jsonBody = fetchRawText(url, null, null);
                     }
                     jsonRoot = JsonParser.parseString(jsonBody);
                 } else {
@@ -1233,7 +1460,7 @@ public class CrawlExecutor {
                                         .replace(">", "&gt;")
                                 + "</div></body></html>");
                     } else {
-                        doc = fetchDocument(url, null);
+                        doc = fetchDocument(url, null, null);
                     }
                 }
 
@@ -1281,23 +1508,25 @@ public class CrawlExecutor {
                 // 应用详情页过滤选择器：移除匹配的元素（如"免责声明"、"相关说明"等）
                 bodyHtml = applyDetailFilters(bodyHtml, filterSelectors);
 
-                // --- 提取标题 ---
+                // --- 提取标题（支持 @@between 子串截取） ---
                 String title = "";
                 if (titleSel != null && !titleSel.isEmpty()) {
+                    String cleanTitleSel = stripBetweenDirective(titleSel);
                     if ("json".equalsIgnoreCase(selectorType) && jsonRoot != null) {
-                        title = navigateToJsonString(jsonRoot, titleSel);
+                        title = navigateToJsonString(jsonRoot, cleanTitleSel);
                     } else if ("xpath".equalsIgnoreCase(selectorType)) {
                         org.w3c.dom.Document w3cDoc = new org.jsoup.helper.W3CDom().fromJsoup(doc);
                         XPath xpath = XPathFactory.newInstance().newXPath();
                         try {
-                            title = xpath.evaluate(titleSel, w3cDoc);
+                            title = xpath.evaluate(cleanTitleSel, w3cDoc);
                         } catch (Exception e) {
                             AppLogger.w(TAG, "XPath evaluate 失败", e);
                         }
                     } else {
-                        Element titleEl = doc.selectFirst(titleSel);
+                        Element titleEl = doc.selectFirst(cleanTitleSel);
                         if (titleEl != null) title = titleEl.text();
                     }
+                    title = applySubstringExtraction(title, titleSel);
                 }
                 if (title.isEmpty() && doc != null) {
                     title = doc.select("meta[property=og:title]").attr("content");
@@ -1332,7 +1561,7 @@ public class CrawlExecutor {
      */
     private static void tryExtractBilibiliDetail(String url, CallbackDetail callback) {
         try {
-            String rawBody = fetchRawText(url, null);
+            String rawBody = fetchRawText(url, null, null);
 
             // 找到 window.__INITIAL_STATE__ 的位置
             String marker = "window.__INITIAL_STATE__=";
@@ -1517,7 +1746,8 @@ public class CrawlExecutor {
                                 Callback callback) {
         execute(url, selectorType, itemSelector, titleSelector,
                 linkSelector, imageSelector, timeSelector, summarySelector,
-                null, false, null, null, false, null, null, false, 0, 0, callback);
+                null, false, null, null, false, null, null, false, 0, 0,
+                null, false, null, 0, false, callback);
     }
 
     @Deprecated
@@ -1529,7 +1759,8 @@ public class CrawlExecutor {
                                 Callback callback) {
         execute(url, selectorType, itemSelector, titleSelector,
                 linkSelector, imageSelector, timeSelector, summarySelector,
-                headersJson, false, null, null, false, null, null, false, 0, 0, callback);
+                headersJson, false, null, null, false, null, null, false, 0, 0,
+                null, false, null, 0, false, callback);
     }
 
     @Deprecated
@@ -1537,7 +1768,90 @@ public class CrawlExecutor {
                               String itemSelector, String titleSelector,
                               DebugCallback callback) {
         debug(url, selectorType, itemSelector, titleSelector,
-                null, null, null, null, null, false, null, false, null, null, false, 0, callback);
+                null, null, null, null, null, false, null, false, null, null, false, 0, null, callback);
+    }
+
+    // ================== 字符串预处理（占位符替换） ==================
+
+    /**
+     * 预处理字符串，替换所有占位符为运行时值
+     * 支持:
+     *   {timestamp}    — 当前 Unix 时间戳（秒），如 1740000000
+     *   {random}       — 随机 6 位数字，如 847291
+     *   {yyyy}         — 当前年份 4 位，如 2025
+     *   {MM}           — 当前月份 2 位 (01-12)，如 03
+     *   {dd}           — 当前日 2 位 (01-31)，如 15
+     *   {yyyyMMdd}     — 紧凑日期 8 位，如 20250315
+     *   {yyyy-MM-dd}   — 标准日期，如 2025-03-15
+     *   日期格式支持偏移：{yyyyMMdd-1} = 昨天，{yyyy-MM-dd+7} = 一周后
+     * @param input 原始字符串（可能包含占位符）
+     * @return 替换后的字符串，无占位符则原样返回
+     */
+    public static String preprocessString(String input) {
+        if (input == null || input.isEmpty()) return input;
+
+        // 1. {timestamp}
+        long now = System.currentTimeMillis() / 1000;
+        input = input.replace("{timestamp}", String.valueOf(now));
+
+        // 2. {random}
+        String randomStr = String.format("%06d", new Random().nextInt(1000000));
+        input = input.replace("{random}", randomStr);
+
+        // 3. 日期占位符（含偏移）
+        String[] dateFormats = {"yyyyMMdd", "yyyy-MM-dd", "yyyy", "MM", "dd"};
+        for (String fmt : dateFormats) {
+            String escapedFmt = fmt.replace("-", "\\-");
+            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
+                    "\\{" + escapedFmt + "([+-]\\d+)?\\}");
+            java.util.regex.Matcher matcher = pattern.matcher(input);
+            StringBuffer sb = new StringBuffer();
+            while (matcher.find()) {
+                LocalDate date = LocalDate.now();
+                String offsetStr = matcher.group(1);
+                if (offsetStr != null && !offsetStr.isEmpty()) {
+                    int days = Integer.parseInt(offsetStr);
+                    date = date.plusDays(days);
+                }
+                String replacement;
+                if ("yyyy".equals(fmt)) {
+                    replacement = String.valueOf(date.getYear());
+                } else if ("MM".equals(fmt)) {
+                    replacement = String.format("%02d", date.getMonthValue());
+                } else if ("dd".equals(fmt)) {
+                    replacement = String.format("%02d", date.getDayOfMonth());
+                } else {
+                    replacement = date.format(DateTimeFormatter.ofPattern(fmt));
+                }
+                matcher.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(replacement));
+            }
+            matcher.appendTail(sb);
+            input = sb.toString();
+        }
+
+        return input;
+    }
+
+    // ================== User-Agent 池 ==================
+
+    /**
+     * 从 UA 池中随机选取一个 User-Agent
+     * @param userAgentsJson JSON 数组字符串，如 ["UA1","UA2"]
+     * @return 随机选中的 UA，如果池为空则返回默认 Android UA
+     */
+    private static String pickUserAgent(String userAgentsJson) {
+        if (userAgentsJson != null && !userAgentsJson.trim().isEmpty()) {
+            try {
+                com.google.gson.JsonArray arr = com.google.gson.JsonParser.parseString(userAgentsJson).getAsJsonArray();
+                if (arr != null && arr.size() > 0) {
+                    int idx = new Random().nextInt(arr.size());
+                    return arr.get(idx).getAsString();
+                }
+            } catch (Exception e) {
+                AppLogger.w(TAG, "解析 UA 池 JSON 失败", e);
+            }
+        }
+        return "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36";
     }
 
     // ================== 字符串截取工具方法 ==================

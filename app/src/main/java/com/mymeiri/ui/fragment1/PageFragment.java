@@ -195,6 +195,11 @@ public class PageFragment extends Fragment {
                 rule.isWbiSignEnabled(),
                 rule.getRequestDelay(),
                 rule.getMaxResults(),
+                rule.getUserAgents(),
+                rule.isPaginationEnabled(),
+                rule.getPaginationParamName(),
+                rule.getPaginationMaxPages(),
+                rule.isPaginationDedupByTitle(),
                 new CrawlExecutor.Callback() {
                     @Override
                     public void onSuccess(List<NewsItem> items) {
@@ -303,6 +308,8 @@ public class PageFragment extends Fragment {
                 rule.isWbiSignEnabled(),
                 rule.getRequestDelay(),
                 rule.getMaxResults(),
+                rule.getUserAgents(),
+                false, null, 0, false, // 搜索模式下不分页
                 new CrawlExecutor.Callback() {
                     @Override
                     public void onSuccess(List<NewsItem> items) {
