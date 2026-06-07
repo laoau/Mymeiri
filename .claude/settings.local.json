@@ -73,7 +73,8 @@
       "WebFetch(domain:github.com)",
       "WebFetch(domain:relatedrepos.com)",
       "WebFetch(domain:blog.gitcode.com)",
-      "mcp__context-manager__find_symbol"
+      "mcp__context-manager__find_symbol",
+      "WebFetch(domain:m.qingting.fm)"
     ]
   }
 }

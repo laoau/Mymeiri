@@ -4,7 +4,9 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -27,6 +29,22 @@ public class MainActivity extends AppCompatActivity {
 
     private MediaPlaybackService playbackService;
     private boolean serviceBound;
+
+    /** 进度条定时更新 */
+    private final Handler progressHandler = new Handler(Looper.getMainLooper());
+    private final Runnable progressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (playbackService != null && playbackService.isActive()) {
+                long pos = playbackService.getCurrentPosition();
+                long dur = playbackService.getDuration();
+                if (dur > 0) {
+                    binding.miniProgressBar.setProgress((int) (pos * 100 / dur));
+                }
+                progressHandler.postDelayed(this, 200);
+            }
+        }
+    };
 
     /** 播放状态监听器 - 更新迷你播放器 UI */
     private final MediaPlaybackService.OnStateChangeListener stateListener =
@@ -111,13 +129,30 @@ public class MainActivity extends AppCompatActivity {
     private void updateMiniPlayer(boolean isPlaying) {
         if (playbackService == null || !playbackService.isActive()) {
             binding.miniPlayer.setVisibility(View.GONE);
+            stopProgressTracking();
             return;
         }
 
         binding.miniPlayer.setVisibility(View.VISIBLE);
         binding.tvMiniTitle.setText(playbackService.getCurrentTitle());
+        binding.tvMiniTitle.setSelected(true);
         binding.btnMiniPlayPause.setImageResource(
                 isPlaying ? R.drawable.ic_pause : R.drawable.ic_play_arrow);
+
+        // 重置进度条
+        binding.miniProgressBar.setProgress(0);
+        startProgressTracking();
+    }
+
+    /** 启动进度条轮询 */
+    private void startProgressTracking() {
+        progressHandler.removeCallbacks(progressRunnable);
+        progressHandler.post(progressRunnable);
+    }
+
+    /** 停止进度条轮询 */
+    private void stopProgressTracking() {
+        progressHandler.removeCallbacks(progressRunnable);
     }
 
     /** 切换播放/暂停 */

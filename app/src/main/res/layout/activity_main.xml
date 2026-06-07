@@ -18,63 +18,93 @@
         app:menu="@menu/bottom_nav_menu" />
 
     <!-- 迷你播放器（后台播放时显示） -->
-    <LinearLayout
+    <androidx.cardview.widget.CardView
         android:id="@+id/mini_player"
         android:layout_width="0dp"
-        android:layout_height="56dp"
-        android:background="@color/surface"
-        android:elevation="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="8dp"
         android:visibility="gone"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="12dp"
+        app:cardBackgroundColor="@color/surface"
         app:layout_constraintBottom_toTopOf="@id/nav_view"
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintRight_toRightOf="parent">
 
-        <!-- 音频图标 -->
-        <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:src="@drawable/ic_music_note"
-            android:contentDescription="音频"
-            android:tint="@color/primary" />
-
-        <!-- 标题 -->
-        <TextView
-            android:id="@+id/tv_mini_title"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="正在播放"
-            android:textColor="@color/primary_dark"
-            android:textSize="14sp" />
+            android:orientation="vertical">
 
-        <!-- 播放/暂停 -->
-        <ImageView
-            android:id="@+id/btn_mini_play_pause"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@drawable/ic_play_arrow"
-            android:padding="8dp"
-            android:contentDescription="播放/暂停"
-            android:tint="@color/primary" />
+            <!-- 主内容行 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp">
 
-        <!-- 关闭 -->
-        <ImageView
-            android:id="@+id/btn_mini_close"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@drawable/ic_close"
-            android:padding="8dp"
-            android:contentDescription="关闭"
-            android:tint="@color/nav_unselected" />
+                <!-- 封面图 -->
+                <ImageView
+                    android:id="@+id/iv_mini_cover"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_music_note"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="封面"
+                    android:tint="@color/primary" />
 
-    </LinearLayout>
+                <!-- 标题（跑马灯） -->
+                <TextView
+                    android:id="@+id/tv_mini_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever"
+                    android:singleLine="true"
+                    android:text="正在播放"
+                    android:textColor="@color/primary_dark"
+                    android:textSize="@dimen/text_md" />
+
+                <!-- 播放/暂停 -->
+                <ImageView
+                    android:id="@+id/btn_mini_play_pause"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_play_arrow"
+                    android:padding="8dp"
+                    android:contentDescription="播放/暂停"
+                    android:tint="@color/primary" />
+
+                <!-- 关闭 -->
+                <ImageView
+                    android:id="@+id/btn_mini_close"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_close"
+                    android:padding="8dp"
+                    android:contentDescription="关闭"
+                    android:tint="@color/nav_unselected" />
+
+            </LinearLayout>
+
+            <!-- 进度条 -->
+            <ProgressBar
+                android:id="@+id/mini_progress_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:max="100"
+                android:progressTint="@color/primary"
+                android:progressBackgroundTint="@color/primary_container" />
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
 
     <fragment
         android:id="@+id/nav_host_fragment_activity_main"

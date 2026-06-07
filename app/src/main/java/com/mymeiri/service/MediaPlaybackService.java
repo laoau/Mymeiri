@@ -212,6 +212,16 @@ public class MediaPlaybackService extends Service {
         return currentTitle;
     }
 
+    /** 获取当前播放进度（毫秒） */
+    public long getCurrentPosition() {
+        return player != null ? player.getCurrentPosition() : 0;
+    }
+
+    /** 获取媒体总时长（毫秒） */
+    public long getDuration() {
+        return player != null ? player.getDuration() : 0;
+    }
+
     // ==================== 初始化 ====================
 
     private void initPlayer() {
