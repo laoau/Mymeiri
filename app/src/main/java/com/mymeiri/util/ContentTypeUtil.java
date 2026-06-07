@@ -11,6 +11,7 @@ import android.widget.Toast;
 import com.mymeiri.AudioPlayerActivity;
 import com.mymeiri.NewsDetailActivity;
 import com.mymeiri.rule.executor.CrawlExecutor;
+import com.mymeiri.rule.executor.VideoSniffer;
 import com.mymeiri.ui.fragment1.NewsItem;
 import com.mymeiri.util.AppGson;
 import com.mymeiri.util.AppLogger;
@@ -455,8 +456,8 @@ public class ContentTypeUtil {
                             if (videoUrl != null && !videoUrl.isEmpty()) {
                                 openPlayer(context, videoUrl, title, pageUrl);
                             } else {
-                                Toast.makeText(context, "未找到视频地址，以阅读模式打开", Toast.LENGTH_SHORT).show();
-                                openDetail(context, pageUrl, title, null);
+                                // 选择器提取失败 → 尝试 WebView 嗅探
+                                trySniffVideo(context, pageUrl, title);
                             }
                         });
                     }
@@ -464,11 +465,29 @@ public class ContentTypeUtil {
                     @Override
                     public void onError(String errorMessage) {
                         mainHandler.post(() -> {
-                            Toast.makeText(context, "视频提取失败: " + errorMessage, Toast.LENGTH_SHORT).show();
-                            openDetail(context, pageUrl, title, null);
+                            Toast.makeText(context, "选择器提取失败，尝试嗅探…", Toast.LENGTH_SHORT).show();
+                            trySniffVideo(context, pageUrl, title);
                         });
                     }
                 });
+    }
+
+    /** 使用 WebView 嗅探视频地址，失败则打开阅读模式 */
+    private static void trySniffVideo(Context context, String pageUrl, String title) {
+        VideoSniffer.sniff(context, pageUrl, new VideoSniffer.Callback() {
+            @Override
+            public void onVideoFound(String videoUrl) {
+                AppLogger.i(TAG, "嗅探到视频: " + videoUrl);
+                openPlayer(context, videoUrl, title, pageUrl);
+            }
+
+            @Override
+            public void onError(String error) {
+                AppLogger.w(TAG, "嗅探失败: " + error);
+                Toast.makeText(context, "未找到视频地址，以阅读模式打开", Toast.LENGTH_SHORT).show();
+                openDetail(context, pageUrl, title, null);
+            }
+        });
     }
 
     /** 打开媒体播放器 */

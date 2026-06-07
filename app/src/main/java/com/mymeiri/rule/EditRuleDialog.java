@@ -99,6 +99,7 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         EditText etDetailTime = view.findViewById(R.id.et_detail_time_selector);
         EditText etDetailImage = view.findViewById(R.id.et_detail_image_selector);
         EditText etDetailVideo = view.findViewById(R.id.et_detail_video_selector);
+        EditText etDetailFilterSelectors = view.findViewById(R.id.et_detail_filter_selectors);
         RadioButton rbDetailCss = view.findViewById(R.id.rb_detail_css);
         RadioButton rbDetailXpath = view.findViewById(R.id.rb_detail_xpath);
         RadioButton rbDetailJson = view.findViewById(R.id.rb_detail_json);
@@ -284,6 +285,8 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 etDetailImage.setText(existingRule.getDetailImageSelector());
             if (existingRule.getDetailVideoSelector() != null)
                 etDetailVideo.setText(existingRule.getDetailVideoSelector());
+            if (existingRule.getDetailFilterSelectors() != null)
+                etDetailFilterSelectors.setText(existingRule.getDetailFilterSelectors());
 
             // 详情页选择器类型预填
             String detailType = existingRule.getDetailSelectorType();
@@ -490,6 +493,8 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
             boolean detailExtract = cbDetailExtract.isChecked();
             String extractStart = detailExtract ? etDetailExtractStart.getText().toString().trim() : "";
             String extractEnd = detailExtract ? etDetailExtractEnd.getText().toString().trim() : "";
+            EditText etDetailFilter = view.findViewById(R.id.et_detail_filter_selectors);
+            String filterSelectors = etDetailFilter.getText().toString().trim();
 
             Toast.makeText(getContext(), "正在调试详情页…", Toast.LENGTH_SHORT).show();
 
@@ -499,7 +504,8 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                         headersJson, detailExtract, extractStart, extractEnd);
             } else if (!detailContent.isEmpty()) {
                 debugDetailContent(testUrl, detailContent, detailTitle, detailTime, detailImage,
-                        currentDetailSelectorType, headersJson, detailExtract, extractStart, extractEnd);
+                        currentDetailSelectorType, headersJson, detailExtract, extractStart, extractEnd,
+                        filterSelectors);
             } else {
                 // 没有配任何选择器，显示提示
                 showDebugDetailResult("未配置任何详情页选择器", null);
@@ -552,6 +558,8 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
                 rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
                 rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
+                rule.setDetailFilterSelectors(etDetailFilterSelectors.getText().toString().trim().isEmpty()
+                        ? null : etDetailFilterSelectors.getText().toString().trim());
                 rule.setDetailSelectorType(currentDetailSelectorType);
                 rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
                 rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
@@ -580,6 +588,8 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                 rule.setDetailTimeSelector(detailTime.isEmpty() ? null : detailTime);
                 rule.setDetailImageSelector(detailImage.isEmpty() ? null : detailImage);
                 rule.setDetailVideoSelector(detailVideo.isEmpty() ? null : detailVideo);
+                rule.setDetailFilterSelectors(etDetailFilterSelectors.getText().toString().trim().isEmpty()
+                        ? null : etDetailFilterSelectors.getText().toString().trim());
                 rule.setDetailSelectorType(currentDetailSelectorType);
                 rule.setDetailExtractEnabled(cbDetailExtract.isChecked());
                 rule.setDetailExtractStartDelimiter(cbDetailExtract.isChecked() ? etDetailExtractStart.getText().toString().trim() : null);
@@ -748,12 +758,14 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                                      String titleSelector, String timeSelector,
                                      String imageSelector, String selectorType,
                                      String headersJson, boolean extractEnabled,
-                                     String extractStart, String extractEnd) {
+                                     String extractStart, String extractEnd,
+                                     String filterSelectors) {
         CrawlExecutor.extractDetail(testUrl, selectorType, contentSelector,
                 titleSelector, timeSelector, imageSelector,
                 extractEnabled,
                 extractEnabled ? extractStart : null,
                 extractEnabled ? extractEnd : null,
+                filterSelectors.isEmpty() ? null : filterSelectors,
                 new CrawlExecutor.CallbackDetail() {
                     @Override
                     public void onSuccess(String cleanHtml) {

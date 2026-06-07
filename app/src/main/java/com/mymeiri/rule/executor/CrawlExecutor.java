@@ -1154,12 +1154,40 @@ public class CrawlExecutor {
      * 使用配置的选择器提取详情页内容（在新线程中执行）
      * 支持字符串截取模式：先从原始 HTML 中截取标记间内容，再用选择器解析
      */
+    /**
+     * 应用详情页过滤选择器：从 HTML 中移除匹配的元素
+     * @param bodyHtml 正文 HTML
+     * @param filterSelectors 逗号分隔的 CSS 选择器列表（如 ".tips,.notice,.statement"）
+     * @return 过滤后的 HTML
+     */
+    static String applyDetailFilters(String bodyHtml, String filterSelectors) {
+        if (bodyHtml == null || bodyHtml.isEmpty() ||
+                filterSelectors == null || filterSelectors.trim().isEmpty()) {
+            return bodyHtml;
+        }
+        try {
+            org.jsoup.nodes.Document doc = Jsoup.parse(bodyHtml);
+            String[] selectors = filterSelectors.split(",");
+            for (String sel : selectors) {
+                String trimmed = sel.trim();
+                if (!trimmed.isEmpty()) {
+                    doc.select(trimmed).remove();
+                }
+            }
+            return doc.body().html();
+        } catch (Exception e) {
+            AppLogger.w(TAG, "applyDetailFilters: 过滤失败", e);
+            return bodyHtml;
+        }
+    }
+
     public static void extractDetail(String url, String selectorType,
                                       String contentSel, String titleSel,
                                       String timeSel, String imageSel,
                                       boolean detailExtractEnabled,
                                       String detailExtractStart,
                                       String detailExtractEnd,
+                                      String filterSelectors,
                                       CallbackDetail callback) {
         executor.submit(() -> {
             try {
@@ -1250,6 +1278,9 @@ public class CrawlExecutor {
                 }
                 bodyHtml = ArticleCleaner.cleanImageAttributes(bodyHtml);
 
+                // 应用详情页过滤选择器：移除匹配的元素（如"免责声明"、"相关说明"等）
+                bodyHtml = applyDetailFilters(bodyHtml, filterSelectors);
+
                 // --- 提取标题 ---
                 String title = "";
                 if (titleSel != null && !titleSel.isEmpty()) {
@@ -1284,13 +1315,13 @@ public class CrawlExecutor {
         });
     }
 
-    /** 兼容旧调用（不带截取参数的 extractDetail） */
+    /** 兼容旧调用（不带截取参数和过滤参数的 extractDetail） */
     public static void extractDetail(String url, String selectorType,
                                       String contentSel, String titleSel,
                                       String timeSel, String imageSel,
                                       CallbackDetail callback) {
         extractDetail(url, selectorType, contentSel, titleSel, timeSel, imageSel,
-                false, null, null, callback);
+                false, null, null, null, callback);
     }
 
     // ================== Bilibili 视频详情页提取 ==================

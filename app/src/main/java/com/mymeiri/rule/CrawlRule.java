@@ -63,6 +63,10 @@ public class CrawlRule {
     /** 详情页视频选择器（可选）- 从详情页提取视频播放地址 */
     private String detailVideoSelector;
 
+    // ========== 详情页过滤标签 ==========
+    /** 详情页内容过滤选择器：多个 CSS 选择器用逗号分隔，提取正文后自动移除匹配的元素（如"免责声明"） */
+    private String detailFilterSelectors;
+
     // ========== 搜索模式 ==========
     /** 是否为搜索规则：开启后首页对应 Tab 页会显示搜索栏，用户输入关键词拼接 URL 执行搜索 */
     private boolean searchEnabled;
@@ -199,6 +203,12 @@ public class CrawlRule {
     /** 详情页视频选择器 */
     public String getDetailVideoSelector() { return detailVideoSelector; }
     public void setDetailVideoSelector(String detailVideoSelector) { this.detailVideoSelector = detailVideoSelector; }
+
+    // ========== 详情页过滤标签 Getter/Setter ==========
+
+    /** 详情页内容过滤选择器，多个 CSS 选择器用逗号分隔 */
+    public String getDetailFilterSelectors() { return detailFilterSelectors; }
+    public void setDetailFilterSelectors(String detailFilterSelectors) { this.detailFilterSelectors = detailFilterSelectors; }
 
     // ========== 详情页字符串截取模式 Getter/Setter ==========
 

@@ -820,6 +820,38 @@
                     android:textSize="14sp"
                     android:id="@+id/et_detail_video_selector" />
 
+                <!-- 详情页内容过滤 -->
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/surface_variant"
+                    android:paddingVertical="4dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/primary_dark"
+                    android:layout_marginTop="8dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="内容过滤（移除正文中不需要的元素）"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/nav_unselected"
+                    android:text="过滤选择器（多个用逗号分隔，提取正文后自动移除匹配的元素）" />
+
+                <EditText
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_edit_text"
+                    android:hint=".article-tips,.statement,.notice,.免责声明"
+                    android:padding="12dp"
+                    android:textSize="14sp"
+                    android:id="@+id/et_detail_filter_selectors" />
+
                 <!-- 详情页字符串截取 -->
                 <TextView
                     android:layout_height="wrap_content"

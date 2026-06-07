@@ -207,8 +207,11 @@ public class NewsDetailActivity extends AppCompatActivity {
             String extractStart = sel.optString("extractStart", null);
             String extractEnd = sel.optString("extractEnd", null);
 
+            // 详情页过滤选择器
+            String filterSelectors = sel.optString("filterSelectors", null);
+
             CrawlExecutor.extractDetail(url, selectorType, contentSel, titleSel, timeSel, imageSel,
-                    extractEnabled, extractStart, extractEnd,
+                    extractEnabled, extractStart, extractEnd, filterSelectors,
                     new CrawlExecutor.CallbackDetail() {
                         @Override
                         public void onSuccess(String cleanHtml) {

@@ -548,6 +548,11 @@ public class Fragment1 extends Fragment {
             hasContent = true;
         }
 
+        // 详情页过滤选择器
+        if (hasContent && rule.getDetailFilterSelectors() != null && !rule.getDetailFilterSelectors().isEmpty()) {
+            sb.append(",\"filterSelectors\":\"").append(escapeJson(rule.getDetailFilterSelectors())).append("\"");
+        }
+
         sb.append("}");
         return hasContent ? sb.toString() : null;
     }

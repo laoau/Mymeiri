@@ -667,6 +667,13 @@ public class CrawlRuleListActivity extends AppCompatActivity {
             hasContent = true;
         }
 
+        // 详情页过滤选择器
+        if (rule.getDetailFilterSelectors() != null && !rule.getDetailFilterSelectors().isEmpty()) {
+            if (hasContent) sb.append(",");
+            sb.append("\"filterSelectors\":\"").append(escapeJson(rule.getDetailFilterSelectors())).append("\"");
+            hasContent = true;
+        }
+
         // 详情页字符串截取模式
         if (rule.isDetailExtractEnabled()) {
             if (hasContent) sb.append(",");
