@@ -23,6 +23,7 @@ import com.mymeiri.R;
 import com.mymeiri.rule.CrawlResultCache;
 import com.mymeiri.rule.CrawlRule;
 import com.mymeiri.rule.executor.CrawlExecutor;
+import com.mymeiri.service.MediaPlaybackService;
 import com.mymeiri.util.AppGson;
 
 import java.util.List;
@@ -139,6 +140,15 @@ public class PageFragment extends Fragment {
         }
 
         return root;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // 进入页面时刷新列表高亮：检查是否有正在播放的条目
+        if (adapter != null) {
+            adapter.setPlayingPageUrl(MediaPlaybackService.getStaticCurrentPageUrl());
+        }
     }
 
     @Override

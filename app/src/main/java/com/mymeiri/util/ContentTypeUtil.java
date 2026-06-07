@@ -76,6 +76,7 @@ public class ContentTypeUtil {
     public static void openUrl(Context context, NewsItem item) {
         String url = item.getDetailUrl();
         String title = item.getTitle();
+        String coverImageUrl = item.getImageUrl();
         if (TextUtils.isEmpty(url)) return;
 
         String selectorsJson = item.getDetailSelectors();
@@ -95,7 +96,8 @@ public class ContentTypeUtil {
                     String extractStart = sel.optString("extractStart", null);
                     String extractEnd = sel.optString("extractEnd", null);
                     Toast.makeText(context, "正在提取视频地址…", Toast.LENGTH_SHORT).show();
-                    extractAndPlay(context, url, title, selectorType, videoSelector, headersJson,
+                    extractAndPlay(context, url, title, coverImageUrl, selectorsJson,
+                            selectorType, videoSelector, headersJson,
                             extractEnabled, extractStart, extractEnd);
                     return;
                 }
@@ -118,7 +120,7 @@ public class ContentTypeUtil {
 
         // 第 4 优先：流媒体扩展名直接播放
         if (isStreamByExtension(url)) {
-            openPlayer(context, url, title);
+            openPlayer(context, url, title, coverImageUrl, url);
             return;
         }
 
@@ -129,7 +131,7 @@ public class ContentTypeUtil {
             String contentType = getContentType(url);
             mainHandler.post(() -> {
                 if (contentType != null && isStreamByMime(contentType)) {
-                    openPlayer(context, url, title);
+                    openPlayer(context, url, title, coverImageUrl, url);
                 } else {
                     openDetail(context, url, title, selectorsJson);
                 }
@@ -301,7 +303,7 @@ public class ContentTypeUtil {
                 String singleUrl = fetchBilibiliPlayUrlSync(finalBvid, cid, headersJson);
                 if (singleUrl != null) {
                     final String fUrl = singleUrl;
-                    mainHandler.post(() -> openPlayer(context, fUrl, title, url));
+                    mainHandler.post(() -> openPlayer(context, fUrl, title));
                 } else {
                     mainHandler.post(() -> {
                         Toast.makeText(context, "获取B站视频地址失败", Toast.LENGTH_LONG).show();
@@ -440,45 +442,81 @@ public class ContentTypeUtil {
 
     /** 使用视频选择器从详情页提取视频地址并播放 */
     private static void extractAndPlay(Context context, String pageUrl,
-                                        String title, String selectorType,
+                                        String title, String coverImageUrl,
+                                        String detailSelectorsJson,
+                                        String selectorType,
                                         String videoSelector,
                                         String headersJson,
                                         boolean extractEnabled,
                                         String extractStart,
                                         String extractEnd) {
         Handler mainHandler = new Handler(Looper.getMainLooper());
+
+        // 先提取视频地址
         CrawlExecutor.extractField(pageUrl, selectorType, videoSelector, headersJson,
                 extractEnabled, extractStart, extractEnd,
                 new CrawlExecutor.OnFieldExtracted() {
                     @Override
                     public void onResult(String videoUrl) {
-                        mainHandler.post(() -> {
-                            if (videoUrl != null && !videoUrl.isEmpty()) {
-                                openPlayer(context, videoUrl, title, pageUrl);
-                            } else {
-                                // 选择器提取失败 → 尝试 WebView 嗅探
-                                trySniffVideo(context, pageUrl, title);
+                        if (videoUrl != null && !videoUrl.isEmpty()) {
+                            // 如果还没封面，尝试从详情页提取
+                            String finalCover = coverImageUrl;
+                            if ((finalCover == null || finalCover.isEmpty()) && detailSelectorsJson != null) {
+                                try {
+                                    JSONObject sel = new JSONObject(detailSelectorsJson);
+                                    String coverSelector = sel.optString("cover", "");
+                                    if (!coverSelector.isEmpty()) {
+                                        String coverType = sel.optString("detailSelectorType", selectorType);
+                                        boolean coverExtractEnabled = sel.optBoolean("extractEnabled", false);
+                                        String coverExtractStart = sel.optString("extractStart", null);
+                                        String coverExtractEnd = sel.optString("extractEnd", null);
+                                        String coverHeaders = sel.optString("headers", headersJson);
+                                        final String fc = finalCover;
+                                        CrawlExecutor.extractField(pageUrl, coverType, coverSelector, coverHeaders,
+                                                coverExtractEnabled, coverExtractStart, coverExtractEnd,
+                                                new CrawlExecutor.OnFieldExtracted() {
+                                                    @Override
+                                                    public void onResult(String extractedCover) {
+                                                        String resultCover = (extractedCover != null && !extractedCover.isEmpty())
+                                                                ? extractedCover : fc;
+                                                        mainHandler.post(() ->
+                                                                openPlayer(context, videoUrl, title, resultCover, pageUrl));
+                                                    }
+                                                    @Override
+                                                    public void onError(String errorMessage) {
+                                                        mainHandler.post(() ->
+                                                                openPlayer(context, videoUrl, title, fc, pageUrl));
+                                                    }
+                                                });
+                                        return;
+                                    }
+                                } catch (JSONException ignored) {}
                             }
-                        });
+                            mainHandler.post(() ->
+                                    openPlayer(context, videoUrl, title, finalCover, pageUrl));
+                        } else {
+                            mainHandler.post(() ->
+                                    trySniffVideo(context, pageUrl, title, coverImageUrl));
+                        }
                     }
 
                     @Override
                     public void onError(String errorMessage) {
                         mainHandler.post(() -> {
                             Toast.makeText(context, "选择器提取失败，尝试嗅探…", Toast.LENGTH_SHORT).show();
-                            trySniffVideo(context, pageUrl, title);
+                            trySniffVideo(context, pageUrl, title, coverImageUrl);
                         });
                     }
                 });
     }
 
     /** 使用 WebView 嗅探视频地址，失败则打开阅读模式 */
-    private static void trySniffVideo(Context context, String pageUrl, String title) {
+    private static void trySniffVideo(Context context, String pageUrl, String title, String coverImageUrl) {
         VideoSniffer.sniff(context, pageUrl, new VideoSniffer.Callback() {
             @Override
             public void onVideoFound(String videoUrl) {
                 AppLogger.i(TAG, "嗅探到视频: " + videoUrl);
-                openPlayer(context, videoUrl, title, pageUrl);
+                openPlayer(context, videoUrl, title, coverImageUrl, pageUrl);
             }
 
             @Override
@@ -490,16 +528,17 @@ public class ContentTypeUtil {
         });
     }
 
-    /** 打开媒体播放器 */
+    /** 打开媒体播放器（简版，不带封面和 Referer） */
     private static void openPlayer(Context context, String url, String title) {
-        openPlayer(context, url, title, url);
+        openPlayer(context, url, title, null, url);
     }
 
-    /** 打开媒体播放器（带 Referer 来源页） */
-    private static void openPlayer(Context context, String url, String title, String refererUrl) {
+    /** 打开媒体播放器 */
+    private static void openPlayer(Context context, String url, String title, String coverImageUrl, String refererUrl) {
         Intent intent = new Intent(context, AudioPlayerActivity.class);
         intent.putExtra("audio_url", url);
         intent.putExtra("audio_title", title);
+        intent.putExtra("cover_image_url", coverImageUrl);
         if (refererUrl != null) {
             intent.putExtra("referer_url", refererUrl);
         }

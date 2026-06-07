@@ -14,6 +14,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 import androidx.navigation.ui.NavigationUI;
 
+import com.bumptech.glide.Glide;
 import com.mymeiri.databinding.ActivityMainBinding;
 import com.mymeiri.service.MediaPlaybackService;
 import com.mymeiri.util.AppLogger;
@@ -41,6 +42,7 @@ public class MainActivity extends AppCompatActivity {
                 if (dur > 0) {
                     binding.miniProgressBar.setProgress((int) (pos * 100 / dur));
                 }
+                binding.tvMiniTime.setText(formatTime(pos) + " / " + formatTime(dur));
                 progressHandler.postDelayed(this, 200);
             }
         }
@@ -139,6 +141,21 @@ public class MainActivity extends AppCompatActivity {
         binding.btnMiniPlayPause.setImageResource(
                 isPlaying ? R.drawable.ic_pause : R.drawable.ic_play_arrow);
 
+        // 加载封面图，没有则用音乐图标兜底
+        String coverUrl = playbackService.getCoverUrl();
+        if (coverUrl != null && !coverUrl.isEmpty()) {
+            binding.ivMiniCover.setColorFilter(null);
+            Glide.with(binding.ivMiniCover)
+                    .load(coverUrl)
+                    .placeholder(R.drawable.ic_music_note)
+                    .error(R.drawable.ic_music_note)
+                    .centerCrop()
+                    .into(binding.ivMiniCover);
+        } else {
+            binding.ivMiniCover.setColorFilter(getResources().getColor(R.color.primary));
+            binding.ivMiniCover.setImageResource(R.drawable.ic_music_note);
+        }
+
         // 重置进度条
         binding.miniProgressBar.setProgress(0);
         startProgressTracking();
@@ -180,5 +197,13 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra("audio_title", playbackService.getCurrentTitle());
         intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         startActivity(intent);
+    }
+
+    /** 毫秒 → mm:ss */
+    private static String formatTime(long millis) {
+        long totalSec = millis / 1000;
+        long min = totalSec / 60;
+        long sec = totalSec % 60;
+        return String.format("%02d:%02d", min, sec);
     }
 }

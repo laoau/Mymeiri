@@ -132,6 +132,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
         String url = intent.getStringExtra("audio_url");
         String title = intent.getStringExtra("audio_title");
         String refererUrl = intent.getStringExtra("referer_url");
+        String coverImageUrl = intent.getStringExtra("cover_image_url");
 
         // 解析分P数据
         bvid = intent.getStringExtra("bilibili_bvid");
@@ -168,6 +169,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
             serviceIntent.setAction("PLAY");
             serviceIntent.putExtra("audio_url", url);
             serviceIntent.putExtra("audio_title", title);
+            serviceIntent.putExtra("cover_image_url", coverImageUrl);
             if (refererUrl != null) {
                 serviceIntent.putExtra("referer_url", refererUrl);
             }

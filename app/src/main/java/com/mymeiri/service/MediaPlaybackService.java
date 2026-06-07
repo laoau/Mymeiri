@@ -51,6 +51,10 @@ public class MediaPlaybackService extends Service {
     private String currentUrl;
     /** 当前播放的标题 */
     private String currentTitle;
+    /** 当前播放的封面图 URL */
+    private String currentCoverUrl;
+    /** 当前播放的来源页面 URL（用于列表高亮） */
+    private String currentPageUrl;
     /** 真实播放状态（区分 ExoPlayer 的 STATE_READY 用于 UI） */
     @Player.State
     private int playbackState = Player.STATE_IDLE;
@@ -77,6 +81,17 @@ public class MediaPlaybackService extends Service {
         public MediaPlaybackService getService() { return MediaPlaybackService.this; }
     }
 
+    /** 静态：供 Fragment 直接读取当前播放的页面 URL（用于列表高亮） */
+    private static String sCurrentPageUrl;
+
+    public static String getStaticCurrentPageUrl() {
+        return sCurrentPageUrl;
+    }
+
+    private void updateStaticPageUrl() {
+        sCurrentPageUrl = currentPageUrl;
+    }
+
     // ==================== 生命周期 ====================
 
     @Override
@@ -95,6 +110,7 @@ public class MediaPlaybackService extends Service {
             String url = intent.getStringExtra("audio_url");
             String title = intent.getStringExtra("audio_title");
             String refererUrl = intent.getStringExtra("referer_url");
+            currentCoverUrl = intent.getStringExtra("cover_image_url");
             if (url != null) play(url, title, refererUrl);
         } else if ("PAUSE".equals(action)) {
             pause();
@@ -132,6 +148,8 @@ public class MediaPlaybackService extends Service {
     public void play(String url, String title, String refererUrl) {
         currentUrl = url;
         currentTitle = title != null ? title : "正在播放";
+        currentPageUrl = refererUrl;
+        updateStaticPageUrl();
 
         // Referer 优先级：传入的来源页 > URL 域名推断 > 默认
         String referer;
@@ -187,6 +205,7 @@ public class MediaPlaybackService extends Service {
         if (player != null) {
             player.stop();
         }
+        sCurrentPageUrl = null;
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
@@ -210,6 +229,16 @@ public class MediaPlaybackService extends Service {
     /** 获取当前播放标题 */
     public String getCurrentTitle() {
         return currentTitle;
+    }
+
+    /** 获取当前播放封面图 URL */
+    public String getCoverUrl() {
+        return currentCoverUrl;
+    }
+
+    /** 获取当前播放的来源页面 URL（用于列表高亮） */
+    public String getCurrentPageUrl() {
+        return currentPageUrl;
     }
 
     /** 获取当前播放进度（毫秒） */

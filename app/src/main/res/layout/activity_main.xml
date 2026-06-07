@@ -56,19 +56,38 @@
                     android:contentDescription="封面"
                     android:tint="@color/primary" />
 
-                <!-- 标题（跑马灯） -->
-                <TextView
-                    android:id="@+id/tv_mini_title"
+                <!-- 标题 + 时间 -->
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="8dp"
                     android:layout_weight="1"
-                    android:ellipsize="marquee"
-                    android:marqueeRepeatLimit="marquee_forever"
-                    android:singleLine="true"
-                    android:text="正在播放"
-                    android:textColor="@color/primary_dark"
-                    android:textSize="@dimen/text_md" />
+                    android:orientation="vertical">
+
+                    <!-- 标题（跑马灯） -->
+                    <TextView
+                        android:id="@+id/tv_mini_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="marquee"
+                        android:marqueeRepeatLimit="marquee_forever"
+                        android:singleLine="true"
+                        android:text="正在播放"
+                        android:textColor="@color/primary_dark"
+                        android:textSize="@dimen/text_md" />
+
+                    <!-- 时长 / 当前进度 -->
+                    <TextView
+                        android:id="@+id/tv_mini_time"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:singleLine="true"
+                        android:text="00:00 / 00:00"
+                        android:textColor="@color/on_surface_variant"
+                        android:textSize="@dimen/text_xs" />
+
+                </LinearLayout>
 
                 <!-- 播放/暂停 -->
                 <ImageView

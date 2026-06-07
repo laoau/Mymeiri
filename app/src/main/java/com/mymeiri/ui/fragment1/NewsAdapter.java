@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.mymeiri.R;
+import com.mymeiri.service.MediaPlaybackService;
 import com.mymeiri.util.ContentTypeUtil;
 
 import java.util.List;
@@ -30,6 +31,8 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.ViewHolder> {
     private Context context;
     /** 点击事件监听器 */
     private OnItemClickListener onItemClickListener;
+    /** 当前正在播放的条目 detailUrl（用于列表高亮） */
+    private String playingPageUrl;
 
     public interface OnItemClickListener {
         /** 点击某条新闻 */
@@ -39,6 +42,12 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.ViewHolder> {
     /** 设置点击监听器 */
     public void setOnItemClickListener(OnItemClickListener listener) {
         this.onItemClickListener = listener;
+    }
+
+    /** 设置当前正在播放的条目 URL，刷新列表更新高亮 */
+    public void setPlayingPageUrl(String url) {
+        this.playingPageUrl = url;
+        notifyDataSetChanged();
     }
 
     public NewsAdapter(Context context, List<NewsItem> data) {
@@ -86,11 +95,15 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.ViewHolder> {
                 .centerCrop()
                 .into(holder.ivImage);
 
+        // 高亮当前播放的条目：显示左侧绿色指示条
+        String detailUrl = item.getDetailUrl();
+        boolean isPlaying = detailUrl != null && detailUrl.equals(playingPageUrl);
+        holder.playingIndicator.setVisibility(isPlaying ? View.VISIBLE : View.GONE);
+
         // 点击跳转：用 ContentTypeUtil 智能识别链接类型
         // 流媒体 → AudioPlayerActivity（ExoPlayer 播放音视频）
         // 普通网页 → NewsDetailActivity（WebView 加载）
         holder.itemView.setOnClickListener(v -> {
-            String detailUrl = item.getDetailUrl();
             if (detailUrl == null || detailUrl.isEmpty()) return;
             ContentTypeUtil.openUrl(context, item);
         });
@@ -110,6 +123,8 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.ViewHolder> {
         TextView tvTime;
         /** 内容摘要 */
         TextView tvSummary;
+        /** 播放中指示条 */
+        View playingIndicator;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -117,6 +132,7 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.ViewHolder> {
             tvTitle = itemView.findViewById(R.id.tv_news_title);
             tvTime = itemView.findViewById(R.id.tv_news_time);
             tvSummary = itemView.findViewById(R.id.tv_news_summary);
+            playingIndicator = itemView.findViewById(R.id.view_playing_indicator);
         }
     }
 }
