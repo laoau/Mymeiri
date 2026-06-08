@@ -779,7 +779,8 @@ public class CrawlExecutor {
             String rawTitle = safeXpath(xpath, stripBetweenDirective(titleXpath), itemNode);
             String title = applySubstringExtraction(rawTitle, titleXpath);
             String rawLink = safeXpathFlexible(xpath, stripBetweenDirective(linkXpath), itemNode);
-            String link = resolveUrl(baseUri, applySubstringExtraction(rawLink, linkXpath));
+            String rawLinkVal = applySubstringExtraction(rawLink, linkXpath);
+            String link = resolveUrl(baseUri, rawLinkVal);
             String image = "";
             if (imageXpath != null && !imageXpath.isEmpty()) {
                 String rawImage = safeXpathFlexible(xpath, stripBetweenDirective(imageXpath), itemNode);
@@ -907,7 +908,8 @@ public class CrawlExecutor {
                     String rawTitle = navigateToJsonString(obj, stripBetweenDirective(titlePath));
                     String title = applySubstringExtraction(rawTitle, titlePath);
                     String rawLink = navigateToJsonString(obj, stripBetweenDirective(linkPath));
-                    String link = resolveUrl(baseUri, applySubstringExtraction(rawLink, linkPath));
+                    String rawLinkVal = applySubstringExtraction(rawLink, linkPath);
+                    String link = resolveUrl(baseUri, rawLinkVal);
                     String rawImage = (imagePath != null && !imagePath.isEmpty())
                             ? navigateToJsonString(obj, stripBetweenDirective(imagePath)) : "";
                     String image = (imagePath != null && !imagePath.isEmpty())
@@ -957,7 +959,8 @@ public class CrawlExecutor {
             String rawTitle = navigateToJsonString(obj, stripBetweenDirective(titlePath));
             String title = applySubstringExtraction(rawTitle, titlePath);
             String rawLink = navigateToJsonString(obj, stripBetweenDirective(linkPath));
-            String link = resolveUrl(baseUri, applySubstringExtraction(rawLink, linkPath));
+            String rawLinkVal = applySubstringExtraction(rawLink, linkPath);
+            String link = resolveUrl(baseUri, rawLinkVal);
             String rawImage = (imagePath != null && !imagePath.isEmpty())
                     ? navigateToJsonString(obj, stripBetweenDirective(imagePath)) : "";
             String image = (imagePath != null && !imagePath.isEmpty())

@@ -106,19 +106,25 @@ public class ContentTypeUtil {
             }
         }
 
-        // 第 2 优先：B站特殊处理（仅当没配视频规则时）
+        // 第 2 优先：B站直播
+        if (url.contains("live.bilibili.com")) {
+            playBilibiliLive(context, url, title, selectorsJson);
+            return;
+        }
+
+        // 第 3 优先：B站视频特殊处理（仅当没配视频规则时）
         if (url.contains("bilibili.com/video/") || url.contains("b23.tv")) {
             playBilibiliVideo(context, url, title, selectorsJson);
             return;
         }
 
-        // 第 3 优先：SPA 站点走系统浏览器
+        // 第 4 优先：SPA 站点走系统浏览器
         if (shouldOpenInBrowser(url)) {
             context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             return;
         }
 
-        // 第 4 优先：流媒体扩展名直接播放
+        // 第 5 优先：流媒体扩展名直接播放
         if (isStreamByExtension(url)) {
             openPlayer(context, url, title, coverImageUrl, url);
             return;
@@ -417,6 +423,91 @@ public class ContentTypeUtil {
         if (TextUtils.isEmpty(url)) return null;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("BV[a-zA-Z0-9]+").matcher(url);
         return m.find() ? m.group() : null;
+    }
+
+    /**
+     * B站直播 App 内播放：调 API 获取流地址
+     * playUrl API 返回 flv / hls 流地址，直接传入 AudioPlayerActivity 播放
+     */
+    private static void playBilibiliLive(Context context, String url, String title, String selectorsJson) {
+        String roomId = extractRoomId(url);
+        if (roomId == null) {
+            Toast.makeText(context, "未识别到直播间ID", Toast.LENGTH_SHORT).show();
+            openDetail(context, url, title, selectorsJson);
+            return;
+        }
+
+        Toast.makeText(context, "正在解析B站直播…", Toast.LENGTH_SHORT).show();
+        Handler mainHandler = new Handler(Looper.getMainLooper());
+
+        executor.execute(() -> {
+            try {
+                java.util.Map<String, String> apiHeaders = new java.util.HashMap<>();
+                apiHeaders.put("Referer", "https://live.bilibili.com/");
+                apiHeaders.put("User-Agent", "Mozilla/5.0");
+
+                String playApi = "https://api.live.bilibili.com/room/v1/Room/playUrl?room_id="
+                        + roomId + "&platform=h5&qn=80";
+                String playResp = NetworkClient.getInstance().getString(playApi, apiHeaders);
+                JSONObject playData = new JSONObject(playResp);
+
+                if (playData.optInt("code") != 0) {
+                    String msg = playData.optString("message", "未知错误");
+                    mainHandler.post(() -> {
+                        Toast.makeText(context, "B站直播API错误: " + msg, Toast.LENGTH_LONG).show();
+                        openDetail(context, url, title, selectorsJson);
+                    });
+                    return;
+                }
+
+                JSONObject dataObj = playData.optJSONObject("data");
+                if (dataObj == null) {
+                    mainHandler.post(() -> {
+                        Toast.makeText(context, "B站直播未返回流地址", Toast.LENGTH_LONG).show();
+                        openDetail(context, url, title, selectorsJson);
+                    });
+                    return;
+                }
+
+                // 解析 durl 数组取第一个流地址
+                String liveUrl = null;
+                JSONArray durl = dataObj.optJSONArray("durl");
+                if (durl != null && durl.length() > 0) {
+                    JSONObject item = durl.getJSONObject(0);
+                    liveUrl = item.optString("url", null);
+                    if (TextUtils.isEmpty(liveUrl)) {
+                        JSONArray backups = item.optJSONArray("backup_url");
+                        if (backups != null && backups.length() > 0) {
+                            liveUrl = backups.optString(0, null);
+                        }
+                    }
+                }
+
+                if (liveUrl != null) {
+                    final String fUrl = liveUrl;
+                    mainHandler.post(() -> openPlayer(context, fUrl, title));
+                } else {
+                    mainHandler.post(() -> {
+                        Toast.makeText(context, "获取直播流地址失败", Toast.LENGTH_LONG).show();
+                        openDetail(context, url, title, selectorsJson);
+                    });
+                }
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    String errMsg = e.getClass().getSimpleName() + ": "
+                            + (e.getMessage() != null ? e.getMessage() : "无详细信息");
+                    Toast.makeText(context, "B站直播解析失败: " + errMsg, Toast.LENGTH_LONG).show();
+                    openDetail(context, url, title, selectorsJson);
+                });
+            }
+        });
+    }
+
+    /** 从 B站直播 URL 中提取房间号，如 `https://live.bilibili.com/22725071` → `22725071` */
+    private static String extractRoomId(String url) {
+        if (TextUtils.isEmpty(url)) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("live\\.bilibili\\.com/(\\d+)").matcher(url);
+        return m.find() ? m.group(1) : null;
     }
 
     /** 从 URL 中提取 AV 号（去掉 av 前缀，只返回数字） */

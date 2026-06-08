@@ -26,6 +26,8 @@ import com.mymeiri.util.ContentTypeUtil;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -48,6 +50,9 @@ public class AudioPlayerActivity extends AppCompatActivity {
     private String bvid;
     private JSONArray episodesList;
     private int currentEpisodeIndex;
+    /** 故障转移：同一频道的多个播放源 */
+    private List<String> fallbackUrls;
+    private int currentFallbackIndex;
     /** 服务未就绪时缓存的切换请求 */
     private int pendingEpisodeIndex = -1;
 
@@ -73,9 +78,25 @@ public class AudioPlayerActivity extends AppCompatActivity {
 
         @Override
         public void onError(String message) {
-            runOnUiThread(() ->
+            // 尝试故障转移：切换到下一个可用的源
+            if (fallbackUrls != null && currentFallbackIndex < fallbackUrls.size() - 1) {
+                currentFallbackIndex++;
+                final String nextUrl = fallbackUrls.get(currentFallbackIndex);
+                final String title = getIntent().getStringExtra("audio_title");
+                Log.d(TAG, "播放失败，切换到备用源[" + currentFallbackIndex + "]: " + nextUrl);
+                runOnUiThread(() -> {
                     Toast.makeText(AudioPlayerActivity.this,
-                            message, Toast.LENGTH_SHORT).show());
+                            "切换备用源 " + (currentFallbackIndex + 1) + "/" + fallbackUrls.size(),
+                            Toast.LENGTH_SHORT).show();
+                    if (playbackService != null) {
+                        playbackService.play(nextUrl, title, nextUrl);
+                    }
+                });
+            } else {
+                runOnUiThread(() ->
+                        Toast.makeText(AudioPlayerActivity.this,
+                                "播放失败: " + message, Toast.LENGTH_LONG).show());
+            }
         }
     };
 
@@ -133,6 +154,22 @@ public class AudioPlayerActivity extends AppCompatActivity {
         String title = intent.getStringExtra("audio_title");
         String refererUrl = intent.getStringExtra("referer_url");
         String coverImageUrl = intent.getStringExtra("cover_image_url");
+
+        // 读取故障转移 URL 列表
+        String allUrlsJson = intent.getStringExtra("all_urls_json");
+        if (allUrlsJson != null) {
+            try {
+                JSONArray arr = new JSONArray(allUrlsJson);
+                fallbackUrls = new ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    fallbackUrls.add(arr.getString(i));
+                }
+                currentFallbackIndex = 0;
+                Log.d(TAG, "故障转移: " + fallbackUrls.size() + " 个源");
+            } catch (Exception e) {
+                Log.w(TAG, "解析 all_urls_json 失败", e);
+            }
+        }
 
         // 解析分P数据
         bvid = intent.getStringExtra("bilibili_bvid");

@@ -301,4 +301,5 @@ public class CrawlRule {
 
     public String getExtendsRuleName() { return extendsRuleName; }
     public void setExtendsRuleName(String extendsRuleName) { this.extendsRuleName = extendsRuleName; }
+
 }
