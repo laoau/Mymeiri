@@ -9,7 +9,7 @@
     <item
         android:id="@+id/navigation_fragment2"
         android:icon="@drawable/ic_explore_round"
-        android:title="发现" />
+        android:title="直播" />
 
     <item
         android:id="@+id/navigation_fragment3"

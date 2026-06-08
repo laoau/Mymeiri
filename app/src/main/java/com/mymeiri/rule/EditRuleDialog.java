@@ -659,27 +659,7 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
             public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) {}
         });
 
-        // ========== 可选字段折叠展开 ==========
-        TextView tvToggleOptional = view.findViewById(R.id.tv_toggle_optional);
-        View layoutOptionalFields = view.findViewById(R.id.layout_optional_fields);
-        tvToggleOptional.setOnClickListener(v -> {
-            boolean isExpanded = layoutOptionalFields.getVisibility() == View.VISIBLE;
-            layoutOptionalFields.setVisibility(isExpanded ? View.GONE : View.VISIBLE);
-            tvToggleOptional.setText(isExpanded
-                    ? "▸ 展开可选字段（图片 / 时间 / 摘要）"
-                    : "▾ 收起可选字段");
-        });
 
-        // ========== 编辑模式：如果可选字段有值则自动展开 ==========
-        if (existingRule != null) {
-            boolean hasOptional = (existingRule.getImageSelector() != null && !existingRule.getImageSelector().isEmpty())
-                    || (existingRule.getTimeSelector() != null && !existingRule.getTimeSelector().isEmpty())
-                    || (existingRule.getSummarySelector() != null && !existingRule.getSummarySelector().isEmpty());
-            if (hasOptional) {
-                layoutOptionalFields.setVisibility(View.VISIBLE);
-                tvToggleOptional.setText("▾ 收起可选字段");
-            }
-        }
 
         // 详情页配置帮助按钮
         TextView btnDetailHelp = view.findViewById(R.id.btn_detail_help);

@@ -2,16 +2,16 @@
 <androidx.core.widget.NestedScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:layout_width="match_parent"
-    android:background="@color/surface"
+    android:background="@color/background"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_height="wrap_content"
         android:layout_width="match_parent"
         android:orientation="vertical"
-        android:padding="20dp"
+        android:padding="16dp"
         android:paddingBottom="32dp">
 
         <!-- ========== 标题 ========== -->
@@ -28,8 +28,8 @@
             android:layout_width="wrap_content"
             android:textSize="13sp"
             android:textColor="@color/nav_unselected"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="12dp"
             android:text="配置爬虫规则以抓取网络内容" />
 
         <!-- ========== TabLayout ========== -->
@@ -60,7 +60,9 @@
             android:layout_height="wrap_content"
             android:layout_width="match_parent">
 
-            <!-- ─── Tab 1: 列表规则 ─── -->
+            <!-- ════════════════════════════════════════════════════════
+                 Tab 1: 列表规则
+                 ════════════════════════════════════════════════════════ -->
             <LinearLayout
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
@@ -68,590 +70,35 @@
                 android:visibility="visible"
                 android:id="@+id/tab_list_content">
 
-                <!-- 基本配置 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="基本配置"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="规则名称" />
-
-                <EditText
+                <!-- ─── Card 1: 基本信息 ─── -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_height="wrap_content"
                     android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="如：B站搜索、知乎热榜"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_rule_name" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="目标 URL" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="https://example.com/api?keyword="
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:inputType="textUri"
-                    android:id="@+id/et_rule_url" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="归属首页 Tab" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="16dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="不填则自动使用规则名称"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_target_tab" />
-
-                <!-- 规则继承 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="规则继承"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="继承自（父规则名称，留空不继承）" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:orientation="horizontal">
-
-                    <EditText
-                        android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_edit_text"
-                        android:hint="选择父规则名称"
-                        android:padding="12dp"
-                        android:textSize="14sp"
-                        android:id="@+id/et_extends_rule" />
-
-                    <Button
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:backgroundTint="@color/primary_container"
-                        android:textColor="@color/primary_dark"
-                        android:paddingHorizontal="12dp"
-                        android:textSize="13sp"
-                        style="@android:style/Widget.DeviceDefault.Button.Borderless"
-                        android:id="@+id/btn_select_parent_rule"
-                        android:text="选择" />
-
-                </LinearLayout>
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:textSize="11sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="父规则通常设为禁用（不创建 Tab），子规则只需覆盖需要改的字段即可" />
-
-                <!-- 选择器配置 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:paddingHorizontal="8dp"
-                    android:text="列表选择器（从网页中提取新闻列表）"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <RadioButton
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary_dark"
-                        android:checked="true"
-                        android:id="@+id/rb_css"
-                        android:text="CSS" />
-
-                    <RadioButton
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary_dark"
-                        android:layout_marginStart="16dp"
-                        android:id="@+id/rb_xpath"
-                        android:text="XPath" />
-
-                    <RadioButton
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary_dark"
-                        android:layout_marginStart="16dp"
-                        android:id="@+id/rb_json"
-                        android:text="JSON" />
-
-                </LinearLayout>
-
-                <!-- 内容为 JSON -->
-                <CheckBox
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="2dp"
-                    android:visibility="visible"
-                    android:paddingVertical="6dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:id="@+id/cb_content_is_json"
-                    android:text="CSS 选中的元素内容是 JSON" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:visibility="gone"
-                    android:orientation="vertical"
-                    android:id="@+id/layout_json_array_path">
-
-                    <EditText
-                        android:layout_height="wrap_content"
-                        android:layout_width="match_parent"
-                        android:layout_marginBottom="2dp"
-                        android:background="@drawable/bg_edit_text"
-                        android:hint="JSON 数组路径，如 props.pageProps.data.list"
-                        android:padding="10dp"
-                        android:textSize="13sp"
-                        android:id="@+id/et_json_array_path" />
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/nav_unselected"
-                        android:text="列表数组的路径，标题等字段将在此数组的每一项中提取" />
-
-                </LinearLayout>
-
-                <!-- 选择器输入 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="列表项" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint=".news-list > .item"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_item_selector" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="标题" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="h2.title"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_title_selector" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="链接" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="a"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_link_selector" />
-
-                <!-- 可选字段折叠 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:textSize="12sp"
-                    android:textColor="@color/nav_unselected"
-                    android:layout_marginTop="4dp"
-                    android:padding="8dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:id="@+id/tv_toggle_optional"
-                    android:text="▸ 展开可选字段（图片 / 时间 / 摘要）" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    android:id="@+id/layout_optional_fields">
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:layout_marginTop="8dp"
-                        android:textSize="13sp"
-                        android:textColor="@color/nav_unselected"
-                        android:text="图片" />
-
-                    <EditText
-                        android:layout_height="wrap_content"
-                        android:layout_width="match_parent"
-                        android:layout_marginBottom="12dp"
-                        android:background="@drawable/bg_edit_text"
-                        android:hint="img（可选）"
-                        android:padding="12dp"
-                        android:textSize="14sp"
-                        android:id="@+id/et_image_selector" />
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:textSize="13sp"
-                        android:textColor="@color/nav_unselected"
-                        android:text="时间" />
-
-                    <EditText
-                        android:layout_height="wrap_content"
-                        android:layout_width="match_parent"
-                        android:layout_marginBottom="12dp"
-                        android:background="@drawable/bg_edit_text"
-                        android:hint=".time（可选）"
-                        android:padding="12dp"
-                        android:textSize="14sp"
-                        android:id="@+id/et_time_selector" />
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:textSize="13sp"
-                        android:textColor="@color/nav_unselected"
-                        android:text="摘要" />
-
-                    <EditText
-                        android:layout_height="wrap_content"
-                        android:layout_width="match_parent"
-                        android:layout_marginBottom="4dp"
-                        android:background="@drawable/bg_edit_text"
-                        android:hint=".desc（可选）"
-                        android:padding="12dp"
-                        android:textSize="14sp"
-                        android:id="@+id/et_summary_selector" />
-
-                </LinearLayout>
-
-                <!-- 帮助 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:clickable="true"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary"
                     android:layout_marginTop="12dp"
-                    android:focusable="true"
-                    android:id="@+id/tv_help_title"
-                    android:text="用法与示例（CSS）"
-                    android:textStyle="bold" />
+                    style="@style/Widget.Mymeiri.Card">
 
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/background"
-                    android:padding="10dp"
-                    android:textSize="12sp"
-                    android:textColor="@color/nav_unselected"
-                    android:lineSpacingMultiplier="1.3"
-                    android:visibility="gone"
-                    android:id="@+id/tv_help_content" />
-
-                <!-- 搜索模式 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="搜索模式"
-                    android:textStyle="bold" />
-
-                <CheckBox
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="4dp"
-                    android:paddingVertical="6dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:id="@+id/cb_search_mode"
-                    android:text="启用搜索（首页 Tab 显示搜索栏，URL 末尾自动拼接关键词）" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:visibility="gone"
-                    android:orientation="vertical"
-                    android:id="@+id/layout_search_param">
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary_dark"
-                        android:text="搜索参数名" />
-
-                    <EditText
+                    <LinearLayout
                         android:layout_height="wrap_content"
                         android:layout_width="match_parent"
-                        android:layout_marginBottom="2dp"
-                        android:background="@drawable/bg_edit_text"
-                        android:hint="keyword（如 ?keyword= 中的 keyword）"
-                        android:padding="12dp"
-                        android:textSize="14sp"
-                        android:id="@+id/et_search_param_name" />
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/nav_unselected"
-                        android:text="URL 尾部应为 ?keyword= 或 &amp;keyword=，搜索时自动拼接关键词" />
-
-                </LinearLayout>
-
-                <!-- 请求配置 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="请求配置"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="自定义请求头（JSON 格式）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:gravity="top"
-                    android:hint='{"User-Agent":"...", "Referer":"...", "Cookie":"..."}'
-                    android:padding="12dp"
-                    android:textSize="13sp"
-                    android:minLines="3"
-                    android:maxLines="5"
-                    android:inputType="textMultiLine"
-                    android:id="@+id/et_headers" />
-
-                <!-- User-Agent 池 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="User-Agent 池（JSON 数组，留空使用默认 UA）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:gravity="top"
-                    android:hint='["Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36"]'
-                    android:padding="12dp"
-                    android:textSize="13sp"
-                    android:minLines="2"
-                    android:maxLines="4"
-                    android:inputType="textMultiLine"
-                    android:id="@+id/et_user_agents" />
-
-                <!-- WBI 签名 -->
-                <CheckBox
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:paddingVertical="6dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:id="@+id/cb_wbi_sign"
-                    android:text="Bilibili WBI 签名（自动计算 w_rid + wts，用于 B 站 API）" />
-
-                <!-- 请求延迟 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="请求间隔（毫秒，防反爬，0 表示不限制）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="0"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:inputType="number"
-                    android:id="@+id/et_request_delay" />
-
-                <!-- 最大结果数 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="最大结果数（0 表示不限制）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="0"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:inputType="number"
-                    android:id="@+id/et_max_results" />
-
-                <!-- 高级抓取 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="高级抓取"
-                    android:textStyle="bold" />
-
-                <CheckBox
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="4dp"
-                    android:paddingVertical="6dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:id="@+id/cb_extract_mode"
-                    android:text="字符串截取（从网页源码截取标记间数据后解析）" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:visibility="gone"
-                    android:layout_marginBottom="8dp"
-                    android:orientation="horizontal"
-                    android:id="@+id/layout_extract_delimiters">
-
-                    <LinearLayout
-                        android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:layout_marginEnd="6dp"
                         android:orientation="vertical"
-                        android:layout_weight="1">
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="基本信息"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="12dp"
+                            android:text="规则名称、目标网址和归属标签页" />
 
                         <TextView
                             android:layout_height="wrap_content"
@@ -659,25 +106,187 @@
                             android:layout_marginBottom="4dp"
                             android:textSize="13sp"
                             android:textColor="@color/primary_dark"
-                            android:text="开始标记" />
+                            android:text="规则名称" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="如：B站搜索、知乎热榜"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_rule_name" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="目标 URL" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="https://example.com/api?keyword="
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:inputType="textUri"
+                            android:id="@+id/et_rule_url" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="归属首页 Tab" />
 
                         <EditText
                             android:layout_height="wrap_content"
                             android:layout_width="match_parent"
                             android:background="@drawable/bg_edit_text"
-                            android:hint="如：window.__INITIAL_STATE__="
-                            android:padding="10dp"
-                            android:textSize="13sp"
-                            android:id="@+id/et_extract_start" />
+                            android:hint="不填则自动使用规则名称"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_target_tab" />
 
                     </LinearLayout>
 
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- ─── Card 2: 列表选择器 ─── -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
+
                     <LinearLayout
                         android:layout_height="wrap_content"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:orientation="vertical"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1">
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="列表选择器"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="从网页中提取新闻列表" />
+
+                        <!-- 选择器类型 -->
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <RadioButton
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="13sp"
+                                android:textColor="@color/primary_dark"
+                                android:checked="true"
+                                android:id="@+id/rb_css"
+                                android:text="CSS" />
+
+                            <RadioButton
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="13sp"
+                                android:textColor="@color/primary_dark"
+                                android:layout_marginStart="16dp"
+                                android:id="@+id/rb_xpath"
+                                android:text="XPath" />
+
+                            <RadioButton
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="13sp"
+                                android:textColor="@color/primary_dark"
+                                android:layout_marginStart="16dp"
+                                android:id="@+id/rb_json"
+                                android:text="JSON" />
+
+                        </LinearLayout>
+
+                        <!-- JSON 选项 -->
+                        <CheckBox
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="2dp"
+                            android:paddingVertical="6dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:id="@+id/cb_content_is_json"
+                            android:text="CSS 选中的元素内容是 JSON" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:visibility="gone"
+                            android:orientation="vertical"
+                            android:id="@+id/layout_json_array_path">
+
+                            <EditText
+                                android:layout_height="wrap_content"
+                                android:layout_width="match_parent"
+                                android:layout_marginBottom="2dp"
+                                android:background="@drawable/bg_edit_text"
+                                android:hint="JSON 数组路径，如 props.pageProps.data.list"
+                                android:padding="10dp"
+                                android:textSize="13sp"
+                                android:id="@+id/et_json_array_path" />
+
+                            <TextView
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:layout_marginBottom="8dp"
+                                android:textSize="11sp"
+                                android:textColor="@color/nav_unselected"
+                                android:text="列表数组的路径，标题等字段将在此数组的每一项中提取" />
+
+                        </LinearLayout>
+
+                        <View
+                            android:layout_height="1dp"
+                            android:layout_width="match_parent"
+                            android:layout_marginVertical="8dp"
+                            android:background="@color/outline_variant" />
+
+                        <!-- 字段选择器 -->
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="列表项" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint=".news-list > .item"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_item_selector" />
 
                         <TextView
                             android:layout_height="wrap_content"
@@ -685,110 +294,348 @@
                             android:layout_marginBottom="4dp"
                             android:textSize="13sp"
                             android:textColor="@color/primary_dark"
-                            android:text="结束标记" />
+                            android:text="标题" />
 
                         <EditText
                             android:layout_height="wrap_content"
                             android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
                             android:background="@drawable/bg_edit_text"
-                            android:hint="如：;(function"
-                            android:padding="10dp"
+                            android:hint="h2.title"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_title_selector" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
                             android:textSize="13sp"
-                            android:id="@+id/et_extract_end" />
+                            android:textColor="@color/primary_dark"
+                            android:text="链接" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="a"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_link_selector" />
+
+                        <!-- 可选字段：图片 / 时间 / 摘要 -->
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="图片（可选）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="img"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_image_selector" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="时间（可选）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint=".time"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_time_selector" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="摘要（可选）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint=".desc"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_summary_selector" />
+
+                        <View
+                            android:layout_height="1dp"
+                            android:layout_width="match_parent"
+                            android:layout_marginVertical="8dp"
+                            android:background="@color/outline_variant" />
+
+                        <!-- 用法与示例 -->
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:clickable="true"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary"
+                            android:focusable="true"
+                            android:paddingVertical="4dp"
+                            android:id="@+id/tv_help_title"
+                            android:text="📖 用法与示例（CSS）"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:background="@color/background"
+                            android:padding="10dp"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:lineSpacingMultiplier="1.3"
+                            android:visibility="gone"
+                            android:id="@+id/tv_help_content" />
 
                     </LinearLayout>
 
-                </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                <LinearLayout
+                <!-- ─── Card 3: 搜索模式 ─── -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_height="wrap_content"
                     android:layout_width="match_parent"
-                    android:visibility="gone"
-                    android:orientation="vertical"
-                    android:id="@+id/layout_extract_hint">
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="2dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/nav_unselected"
-                        android:text="工作流程：网页源码 → 截取标记间内容 → 按选择器类型解析 → 字段提取" />
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/primary"
-                        android:text="JSON 路径则在截取内容中提取 JSON 字段；CSS/XPath 则截取内容作为 HTML/XML 解析" />
-
-                </LinearLayout>
-
-                <!-- 分页遍历 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="分页遍历"
-                    android:textStyle="bold" />
-
-                <CheckBox
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="4dp"
-                    android:paddingVertical="6dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:id="@+id/cb_pagination"
-                    android:text="启用分页（自动遍历多页，空页自动停止）" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:visibility="gone"
-                    android:orientation="horizontal"
-                    android:id="@+id/layout_pagination_config">
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
 
                     <LinearLayout
                         android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="6dp"
-                        android:orientation="vertical">
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
                         <TextView
                             android:layout_height="wrap_content"
                             android:layout_width="wrap_content"
-                            android:layout_marginBottom="4dp"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:textColor="@color/primary_dark"
-                            android:text="参数名" />
+                            android:text="搜索模式"
+                            android:textStyle="bold" />
 
-                        <EditText
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="首页 Tab 显示搜索栏，URL 末尾自动拼接关键词" />
+
+                        <CheckBox
                             android:layout_height="wrap_content"
                             android:layout_width="match_parent"
                             android:layout_marginBottom="4dp"
-                            android:background="@drawable/bg_edit_text"
-                            android:hint="如 page、p、offset"
-                            android:padding="10dp"
+                            android:paddingVertical="6dp"
                             android:textSize="13sp"
-                            android:id="@+id/et_pagination_param" />
+                            android:textColor="@color/primary_dark"
+                            android:id="@+id/cb_search_mode"
+                            android:text="启用搜索" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:visibility="gone"
+                            android:orientation="vertical"
+                            android:id="@+id/layout_search_param">
+
+                            <TextView
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:layout_marginBottom="4dp"
+                                android:textSize="13sp"
+                                android:textColor="@color/primary_dark"
+                                android:text="搜索参数名" />
+
+                            <EditText
+                                android:layout_height="wrap_content"
+                                android:layout_width="match_parent"
+                                android:layout_marginBottom="2dp"
+                                android:background="@drawable/bg_edit_text"
+                                android:hint="keyword（如 ?keyword= 中的 keyword）"
+                                android:padding="12dp"
+                                android:textSize="14sp"
+                                android:id="@+id/et_search_param_name" />
+
+                            <TextView
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="11sp"
+                                android:textColor="@color/nav_unselected"
+                                android:text="URL 尾部应为 ?keyword= 或 &amp;keyword=，搜索时自动拼接关键词" />
+
+                        </LinearLayout>
 
                     </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- ─── Card 4: 分页遍历 ─── -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
 
                     <LinearLayout
                         android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:orientation="vertical">
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="分页遍历"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="自动遍历多页，空页自动停止" />
+
+                        <CheckBox
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:paddingVertical="6dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:id="@+id/cb_pagination"
+                            android:text="启用分页" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:visibility="gone"
+                            android:orientation="horizontal"
+                            android:id="@+id/layout_pagination_config">
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="6dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/primary_dark"
+                                    android:text="参数名" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginBottom="4dp"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="如 page、p、offset"
+                                    android:padding="10dp"
+                                    android:textSize="13sp"
+                                    android:id="@+id/et_pagination_param" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="6dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/primary_dark"
+                                    android:text="最大页数" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginBottom="4dp"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="20"
+                                    android:padding="10dp"
+                                    android:textSize="13sp"
+                                    android:inputType="number"
+                                    android:id="@+id/et_pagination_max" />
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="11sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="分页 URL → URL + ?参数名=页码，遇到空结果自动停止" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- ─── Card 5: 请求配置 ─── -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
+
+                    <LinearLayout
+                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="请求配置"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="请求头、签名、速率等高级设置" />
 
                         <TextView
                             android:layout_height="wrap_content"
@@ -796,34 +643,335 @@
                             android:layout_marginBottom="4dp"
                             android:textSize="13sp"
                             android:textColor="@color/primary_dark"
-                            android:text="最大页数" />
+                            android:text="自定义请求头（JSON 格式）" />
 
                         <EditText
                             android:layout_height="wrap_content"
                             android:layout_width="match_parent"
-                            android:layout_marginBottom="4dp"
+                            android:layout_marginBottom="12dp"
                             android:background="@drawable/bg_edit_text"
-                            android:hint="20"
-                            android:padding="10dp"
+                            android:gravity="top"
+                            android:hint='{"User-Agent":"...", "Referer":"...", "Cookie":"..."}'
+                            android:padding="12dp"
                             android:textSize="13sp"
-                            android:inputType="number"
-                            android:id="@+id/et_pagination_max" />
+                            android:minLines="3"
+                            android:maxLines="5"
+                            android:inputType="textMultiLine"
+                            android:id="@+id/et_headers" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="User-Agent 池（JSON 数组，留空使用默认 UA）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:gravity="top"
+                            android:hint='["Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36"]'
+                            android:padding="12dp"
+                            android:textSize="13sp"
+                            android:minLines="2"
+                            android:maxLines="4"
+                            android:inputType="textMultiLine"
+                            android:id="@+id/et_user_agents" />
+
+                        <CheckBox
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:paddingVertical="6dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:id="@+id/cb_wbi_sign"
+                            android:text="Bilibili WBI 签名（自动计算 w_rid + wts）" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="6dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/nav_unselected"
+                                    android:text="请求间隔（毫秒）" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginBottom="4dp"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="0（不限）"
+                                    android:padding="12dp"
+                                    android:textSize="14sp"
+                                    android:inputType="number"
+                                    android:id="@+id/et_request_delay" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="6dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/nav_unselected"
+                                    android:text="最大结果数" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginBottom="4dp"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="0（不限）"
+                                    android:padding="12dp"
+                                    android:textSize="14sp"
+                                    android:inputType="number"
+                                    android:id="@+id/et_max_results" />
+
+                            </LinearLayout>
+
+                        </LinearLayout>
 
                     </LinearLayout>
 
-                </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                <TextView
+                <!-- ─── Card 6: 字符串截取 ─── -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:textSize="11sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="分页 URL → URL + ?参数名=页码，遇到空结果自动停止" />
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
+
+                    <LinearLayout
+                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="字符串截取"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="从网页源码截取标记间数据后解析（动态加载场景）" />
+
+                        <CheckBox
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:paddingVertical="6dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:id="@+id/cb_extract_mode"
+                            android:text="启用字符串截取" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:visibility="gone"
+                            android:layout_marginBottom="8dp"
+                            android:orientation="horizontal"
+                            android:id="@+id/layout_extract_delimiters">
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_marginEnd="6dp"
+                                android:orientation="vertical"
+                                android:layout_weight="1">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/primary_dark"
+                                    android:text="开始标记" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="如：window.__INITIAL_STATE__="
+                                    android:padding="10dp"
+                                    android:textSize="13sp"
+                                    android:id="@+id/et_extract_start" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:orientation="vertical"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/primary_dark"
+                                    android:text="结束标记" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="如：;(function"
+                                    android:padding="10dp"
+                                    android:textSize="13sp"
+                                    android:id="@+id/et_extract_end" />
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:visibility="gone"
+                            android:orientation="vertical"
+                            android:id="@+id/layout_extract_hint">
+
+                            <TextView
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="11sp"
+                                android:textColor="@color/nav_unselected"
+                                android:text="工作流程：网页源码 → 截取标记间内容 → 按选择器类型解析 → 字段提取" />
+
+                            <TextView
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textSize="11sp"
+                                android:textColor="@color/primary"
+                                android:text="JSON 路径则在截取内容中提取 JSON 字段；CSS/XPath 则截取内容作为 HTML/XML 解析" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- ─── Card 7: 规则继承 ─── -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
+
+                    <LinearLayout
+                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="规则继承"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="子规则只需覆盖需要改的字段即可" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="父规则名称（留空不继承）" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:orientation="horizontal">
+
+                            <EditText
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/bg_edit_text"
+                                android:hint="选择父规则名称"
+                                android:padding="12dp"
+                                android:textSize="14sp"
+                                android:id="@+id/et_extends_rule" />
+
+                            <Button
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:backgroundTint="@color/primary_container"
+                                android:textColor="@color/primary_dark"
+                                android:paddingHorizontal="12dp"
+                                android:textSize="13sp"
+                                style="@android:style/Widget.DeviceDefault.Button.Borderless"
+                                android:id="@+id/btn_select_parent_rule"
+                                android:text="选择" />
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="11sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="父规则通常设为禁用（不创建 Tab），子规则只需覆盖需要改的字段即可" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
 
-            <!-- ─── Tab 2: 详情规则 ─── -->
+            <!-- ════════════════════════════════════════════════════════
+                 Tab 2: 详情规则
+                 ════════════════════════════════════════════════════════ -->
             <LinearLayout
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
@@ -831,364 +979,427 @@
                 android:visibility="gone"
                 android:id="@+id/tab_detail_content">
 
-                <!-- 详情页选择器 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="详情页内容提取"
-                    android:textStyle="bold" />
-
-                <LinearLayout
+                <!-- ─── Card 1: 内容选择器 ─── -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_height="wrap_content"
                     android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:textSize="12sp"
-                        android:textColor="@color/nav_unselected"
-                        android:text="配置后打开新闻时按规则提取内容，否则自动猜测" />
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:clickable="true"
-                        android:paddingVertical="4dp"
-                        android:textSize="16sp"
-                        android:paddingHorizontal="10dp"
-                        android:focusable="true"
-                        android:id="@+id/btn_detail_help"
-                        android:text="❓" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:id="@+id/layout_detail_selector_type">
-
-                    <RadioButton
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary_dark"
-                        android:checked="true"
-                        android:id="@+id/rb_detail_css"
-                        android:text="CSS" />
-
-                    <RadioButton
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary_dark"
-                        android:layout_marginStart="16dp"
-                        android:id="@+id/rb_detail_xpath"
-                        android:text="XPath" />
-
-                    <RadioButton
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary_dark"
-                        android:layout_marginStart="16dp"
-                        android:id="@+id/rb_detail_json"
-                        android:text="JSON" />
-
-                </LinearLayout>
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:text="正文选择器" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint=".article-content 或 .//div[@class='content']"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_detail_content_selector" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="标题选择器（可选，默认自动提取）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="h1.title"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_detail_title_selector" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="时间选择器（可选）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint=".time"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_detail_time_selector" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="图片选择器（可选）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint=".cover img"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_detail_image_selector" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="视频选择器（可选）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="video@@src 或 .//video/@src"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_detail_video_selector" />
-
-                <!-- 详情页内容过滤 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="内容过滤（移除正文中不需要的元素）"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="过滤选择器（多个用逗号分隔，提取正文后自动移除匹配的元素）" />
-
-                <EditText
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint=".article-tips,.statement,.notice,.免责声明"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:id="@+id/et_detail_filter_selectors" />
-
-                <!-- 详情页字符串截取 -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginTop="8dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="字符串截取（页面为动态加载时使用）"
-                    android:textStyle="bold" />
-
-                <CheckBox
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:layout_marginBottom="4dp"
-                    android:paddingVertical="6dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
-                    android:id="@+id/cb_detail_extract"
-                    android:text="从网页源码截取标记间数据后再用选择器解析" />
-
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="match_parent"
-                    android:visibility="gone"
-                    android:layout_marginBottom="8dp"
-                    android:orientation="horizontal"
-                    android:id="@+id/layout_detail_extract_delimiters">
-
-                    <LinearLayout
-                        android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:layout_marginEnd="6dp"
-                        android:orientation="vertical"
-                        android:layout_weight="1">
-
-                        <TextView
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:layout_marginBottom="4dp"
-                            android:textSize="13sp"
-                            android:textColor="@color/primary_dark"
-                            android:text="开始标记" />
-
-                        <EditText
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:background="@drawable/bg_edit_text"
-                            android:hint="如：window.__INITIAL_STATE__="
-                            android:padding="10dp"
-                            android:textSize="13sp"
-                            android:id="@+id/et_detail_extract_start" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:orientation="vertical"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1">
-
-                        <TextView
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:layout_marginBottom="4dp"
-                            android:textSize="13sp"
-                            android:textColor="@color/primary_dark"
-                            android:text="结束标记" />
-
-                        <EditText
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:background="@drawable/bg_edit_text"
-                            android:hint="如：;(function"
-                            android:padding="10dp"
-                            android:textSize="13sp"
-                            android:id="@+id/et_detail_extract_end" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="11sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="工作流程：获取原始 HTML → 截取开始~结束标记间数据 → 用选择器提取字段" />
-
-                <!-- ─── 详情页调试 ─── -->
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/surface_variant"
-                    android:paddingVertical="4dp"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary_dark"
                     android:layout_marginTop="12dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="详情页调试"
-                    android:textStyle="bold" />
+                    style="@style/Widget.Mymeiri.Card">
 
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="12sp"
-                    android:textColor="@color/nav_unselected"
-                    android:text="输入一个真实详情页 URL 测试提取效果" />
+                    <LinearLayout
+                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                <LinearLayout
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:textSize="15sp"
+                                android:textColor="@color/primary_dark"
+                                android:text="内容选择器"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:clickable="true"
+                                android:paddingVertical="4dp"
+                                android:textSize="16sp"
+                                android:paddingHorizontal="10dp"
+                                android:focusable="true"
+                                android:id="@+id/btn_detail_help"
+                                android:text="❓" />
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="打开新闻时按规则提取内容，否则自动猜测" />
+
+                        <!-- 选择器类型 -->
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:id="@+id/layout_detail_selector_type">
+
+                            <RadioButton
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="13sp"
+                                android:textColor="@color/primary_dark"
+                                android:checked="true"
+                                android:id="@+id/rb_detail_css"
+                                android:text="CSS" />
+
+                            <RadioButton
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="13sp"
+                                android:textColor="@color/primary_dark"
+                                android:layout_marginStart="16dp"
+                                android:id="@+id/rb_detail_xpath"
+                                android:text="XPath" />
+
+                            <RadioButton
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:textSize="13sp"
+                                android:textColor="@color/primary_dark"
+                                android:layout_marginStart="16dp"
+                                android:id="@+id/rb_detail_json"
+                                android:text="JSON" />
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="正文选择器" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint=".article-content 或 .//div[@class='content']"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_detail_content_selector" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="标题选择器（可选，默认自动提取）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="h1.title"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_detail_title_selector" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="时间选择器（可选）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint=".time"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_detail_time_selector" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="图片选择器（可选）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="12dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint=".cover img"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_detail_image_selector" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="视频选择器（可选）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint="video@@src 或 .//video/@src"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_detail_video_selector" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- ─── Card 2: 内容过滤 ─── -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_height="wrap_content"
                     android:layout_width="match_parent"
-                    android:layout_marginBottom="8dp"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
 
-                    <EditText
+                    <LinearLayout
                         android:layout_height="wrap_content"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_edit_text"
-                        android:hint="https://m.bilibili.com/video/BVxxx"
-                        android:padding="10dp"
-                        android:textSize="13sp"
-                        android:id="@+id/et_debug_detail_url" />
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                    <Button
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="内容过滤"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="移除正文中不需要的元素" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:layout_marginBottom="4dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="过滤选择器（多个用逗号分隔）" />
+
+                        <EditText
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:background="@drawable/bg_edit_text"
+                            android:hint=".article-tips,.statement,.notice,.免责声明"
+                            android:padding="12dp"
+                            android:textSize="14sp"
+                            android:id="@+id/et_detail_filter_selectors" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- ─── Card 3: 字符串截取 ─── -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
+
+                    <LinearLayout
                         android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:backgroundTint="@color/primary_container"
-                        android:textColor="@color/primary_dark"
-                        android:paddingHorizontal="16dp"
-                        android:textSize="13sp"
-                        style="@android:style/Widget.DeviceDefault.Button.Borderless"
-                        android:id="@+id/btn_debug_detail"
-                        android:text="调试" />
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                </LinearLayout>
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="字符串截取"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="页面为动态加载时，从源码截取标记间数据" />
+
+                        <CheckBox
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_marginBottom="4dp"
+                            android:paddingVertical="6dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary_dark"
+                            android:id="@+id/cb_detail_extract"
+                            android:text="从网页源码截取标记间数据后再用选择器解析" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:visibility="gone"
+                            android:layout_marginBottom="8dp"
+                            android:orientation="horizontal"
+                            android:id="@+id/layout_detail_extract_delimiters">
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_marginEnd="6dp"
+                                android:orientation="vertical"
+                                android:layout_weight="1">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/primary_dark"
+                                    android:text="开始标记" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="如：window.__INITIAL_STATE__="
+                                    android:padding="10dp"
+                                    android:textSize="13sp"
+                                    android:id="@+id/et_detail_extract_start" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:orientation="vertical"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1">
+
+                                <TextView
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="wrap_content"
+                                    android:layout_marginBottom="4dp"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/primary_dark"
+                                    android:text="结束标记" />
+
+                                <EditText
+                                    android:layout_height="wrap_content"
+                                    android:layout_width="match_parent"
+                                    android:background="@drawable/bg_edit_text"
+                                    android:hint="如：;(function"
+                                    android:padding="10dp"
+                                    android:textSize="13sp"
+                                    android:id="@+id/et_detail_extract_end" />
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="11sp"
+                            android:textColor="@color/nav_unselected"
+                            android:text="工作流程：获取原始 HTML → 截取开始~结束标记间数据 → 用选择器提取字段" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- ─── Card 4: 详情页调试 ─── -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    style="@style/Widget.Mymeiri.Card">
+
+                    <LinearLayout
+                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="15sp"
+                            android:textColor="@color/primary_dark"
+                            android:text="详情页调试"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_height="wrap_content"
+                            android:layout_width="wrap_content"
+                            android:textSize="12sp"
+                            android:textColor="@color/nav_unselected"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="输入一个真实详情页 URL 测试提取效果" />
+
+                        <LinearLayout
+                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:orientation="horizontal">
+
+                            <EditText
+                                android:layout_height="wrap_content"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/bg_edit_text"
+                                android:hint="https://m.bilibili.com/video/BVxxx"
+                                android:padding="10dp"
+                                android:textSize="13sp"
+                                android:id="@+id/et_debug_detail_url" />
+
+                            <Button
+                                android:layout_height="wrap_content"
+                                android:layout_width="wrap_content"
+                                android:backgroundTint="@color/primary_container"
+                                android:textColor="@color/primary_dark"
+                                android:paddingHorizontal="16dp"
+                                android:textSize="13sp"
+                                style="@android:style/Widget.DeviceDefault.Button.Borderless"
+                                android:id="@+id/btn_debug_detail"
+                                android:text="调试" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
 
         </FrameLayout>
 
-        <!-- ========== 底部按钮（始终显示） ========== -->
+        <!-- ========== 底部按钮 ========== -->
         <View
             android:layout_height="1dp"
             android:layout_width="match_parent"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="12dp"
-            android:background="@color/primary_container"
-            android:layout_marginTop="12dp" />
+            android:background="@color/outline_variant" />
 
         <Button
             android:layout_height="wrap_content"
