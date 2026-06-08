@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Mymeiri</string>
-    <string name="title_fragment2">Fragment2</string>
-    <string name="title_fragment1">Fragment1</string>
-    <string name="title_fragment3">Fragment3</string>
+    <string name="title_fragment2">发现</string>
+    <string name="title_fragment1">首页</string>
+    <string name="title_fragment3">设置</string>
 
     <!-- 爬虫规则 -->
     <string name="rule_title">爬虫规则管理</string>

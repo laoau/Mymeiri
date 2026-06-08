@@ -27,7 +27,7 @@
         android:visibility="gone"
         app:cardCornerRadius="@dimen/card_corner_radius"
         app:cardElevation="12dp"
-        app:cardBackgroundColor="@color/surface"
+        app:cardBackgroundColor="?attr/colorSurface"
         app:layout_constraintBottom_toTopOf="@id/nav_view"
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintRight_toRightOf="parent">
@@ -54,7 +54,7 @@
                     android:src="@drawable/ic_music_note"
                     android:scaleType="centerCrop"
                     android:contentDescription="封面"
-                    android:tint="@color/primary" />
+                    android:tint="?attr/colorPrimary" />
 
                 <!-- 标题 + 时间 -->
                 <LinearLayout
@@ -73,7 +73,7 @@
                         android:marqueeRepeatLimit="marquee_forever"
                         android:singleLine="true"
                         android:text="正在播放"
-                        android:textColor="@color/primary_dark"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="@dimen/text_md" />
 
                     <!-- 时长 / 当前进度 -->
@@ -84,7 +84,7 @@
                         android:layout_marginTop="2dp"
                         android:singleLine="true"
                         android:text="00:00 / 00:00"
-                        android:textColor="@color/on_surface_variant"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="@dimen/text_xs" />
 
                 </LinearLayout>
@@ -97,7 +97,7 @@
                     android:src="@drawable/ic_play_arrow"
                     android:padding="8dp"
                     android:contentDescription="播放/暂停"
-                    android:tint="@color/primary" />
+                    android:tint="?attr/colorPrimary" />
 
                 <!-- 关闭 -->
                 <ImageView
@@ -107,7 +107,7 @@
                     android:src="@drawable/ic_close"
                     android:padding="8dp"
                     android:contentDescription="关闭"
-                    android:tint="@color/nav_unselected" />
+                    android:tint="?attr/colorOnSurfaceVariant" />
 
             </LinearLayout>
 
@@ -118,8 +118,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="2dp"
                 android:max="100"
-                android:progressTint="@color/primary"
-                android:progressBackgroundTint="@color/primary_container" />
+                android:progressTint="?attr/colorPrimary"
+                android:progressBackgroundTint="?attr/colorPrimaryContainer" />
 
         </LinearLayout>
 

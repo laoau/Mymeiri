@@ -3,17 +3,17 @@
 
     <item
         android:id="@+id/navigation_fragment1"
-        android:icon="@drawable/ic_fragment1_black_24dp"
-        android:title="@string/title_fragment1" />
+        android:icon="@drawable/ic_home_round"
+        android:title="首页" />
 
     <item
         android:id="@+id/navigation_fragment2"
-        android:icon="@drawable/ic_fragment2_black_24dp"
-        android:title="@string/title_fragment2" />
+        android:icon="@drawable/ic_explore_round"
+        android:title="发现" />
 
     <item
         android:id="@+id/navigation_fragment3"
-        android:icon="@drawable/ic_fragment3_black_24dp"
-        android:title="@string/title_fragment3" />
+        android:icon="@drawable/ic_settings_round"
+        android:title="设置" />
 
 </menu>

@@ -1,40 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+
+    <!-- ================================================================ -->
+    <!-- 主主题：Material 3 完整主题 -->
+    <!-- ================================================================ -->
+    <style name="Theme.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- ── Color roles ── -->
         <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorPrimaryContainer">@color/primary_container</item>
         <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
         <item name="colorSecondary">@color/secondary</item>
-        <item name="colorSecondaryVariant">@color/secondary_dark</item>
         <item name="colorOnSecondary">@color/on_secondary</item>
         <item name="colorSecondaryContainer">@color/secondary_container</item>
         <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
+        <item name="colorTertiary">@color/tertiary</item>
+        <item name="colorOnTertiary">@color/on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/on_tertiary_container</item>
         <item name="android:colorBackground">@color/background</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorSurfaceVariant">@color/surface_variant</item>
         <item name="colorOnBackground">@color/on_background</item>
+        <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
         <item name="colorError">@color/error</item>
-        <item name="colorErrorContainer">@color/error_container</item>
         <item name="colorOnError">@color/on_error</item>
+        <item name="colorErrorContainer">@color/error_container</item>
+        <item name="colorOnErrorContainer">@color/on_error_container</item>
         <item name="colorOutline">@color/outline</item>
         <item name="colorOutlineVariant">@color/outline_variant</item>
+
+        <!-- ── Material 3 Shape ── -->
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.M3.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.M3.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.M3.Large</item>
+
+        <!-- ── 组件风格（全局生效，layout 中无需再写 style=） ── -->
+        <item name="materialCardViewStyle">@style/Widget.Mymeiri.Card</item>
+        <item name="tabStyle">@style/Widget.Mymeiri.TabLayout</item>
+        <item name="bottomNavigationStyle">@style/Widget.Mymeiri.BottomNavigation</item>
+
+        <!-- ── 系统栏 ── -->
         <item name="android:statusBarColor" tools:targetApi="21">@color/primary_dark</item>
         <item name="android:navigationBarColor" tools:targetApi="21">@color/surface</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="21">false</item>
 
-        <!-- Activity 过渡动画 -->
+        <!-- ── Activity 过渡动画（已注释掉以减少卡顿） ── -->
+        <!--
         <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
         <item name="android:activityOpenExitAnimation">@anim/fade_out</item>
         <item name="android:activityCloseEnterAnimation">@anim/fade_in</item>
         <item name="android:activityCloseExitAnimation">@anim/slide_out_left</item>
+        -->
     </style>
 
-    <!-- ShapeableImageView 图片圆角 -->
+    <!-- ================================================================ -->
+    <!-- 组件主题 -->
+    <!-- ================================================================ -->
+
+    <!-- Card 全局风格 -->
+    <style name="Widget.Mymeiri.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">@dimen/card_corner_radius</item>
+        <item name="cardElevation">@dimen/card_elevation</item>
+        <item name="strokeWidth">@dimen/card_stroke_width</item>
+        <item name="strokeColor">@color/outline_variant</item>
+    </style>
+
+    <!-- BottomNavigation 全局风格 -->
+    <style name="Widget.Mymeiri.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="itemIconTint">@color/nav_color_selector</item>
+        <item name="itemTextColor">@color/nav_color_selector</item>
+        <item name="backgroundTint">@color/surface</item>
+    </style>
+
+    <!-- TabLayout 全局风格 -->
+    <style name="Widget.Mymeiri.TabLayout" parent="Widget.Material3.TabLayout">
+        <item name="tabTextColor">@color/nav_unselected</item>
+        <item name="tabSelectedTextColor">@color/primary</item>
+        <item name="tabIndicatorColor">@color/primary</item>
+        <item name="tabIndicatorHeight">3dp</item>
+        <item name="tabRippleColor">@color/primary_container</item>
+        <item name="tabIndicatorFullWidth">false</item>
+    </style>
+
+    <!-- ================================================================ -->
+    <!-- Toolbar 风格 -->
+    <!-- ================================================================ -->
+    <style name="Widget.Mymeiri.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="background">@color/primary</item>
+        <item name="titleTextColor">@color/on_primary</item>
+        <item name="navigationIconTint">@color/on_primary</item>
+    </style>
+
+    <!-- 详情页 Toolbar — 阅读场景用浅色 -->
+    <style name="Widget.Mymeiri.Toolbar.Detail" parent="Widget.Material3.Toolbar">
+        <item name="background">?attr/colorSurface</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- ================================================================ -->
+    <!-- Shape 形状定义 -->
+    <!-- ================================================================ -->
+    <style name="ShapeAppearance.M3.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/shape_small</item>
+    </style>
+    <style name="ShapeAppearance.M3.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/shape_medium</item>
+    </style>
+    <style name="ShapeAppearance.M3.Large" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/shape_large</item>
+    </style>
+
+    <!-- ================================================================ -->
+    <!-- ShapeableImageView 圆角样式 -->
+    <!-- ================================================================ -->
     <style name="RoundedImage" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">8dp</item>
+        <item name="cornerSize">@dimen/card_corner_radius</item>
+    </style>
+
+    <style name="RoundedImageTop" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/card_corner_radius</item>
+        <item name="cornerSizeTopRight">@dimen/card_corner_radius</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
 </resources>

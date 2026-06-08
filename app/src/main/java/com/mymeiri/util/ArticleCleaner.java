@@ -327,10 +327,10 @@ public class ArticleCleaner {
 
                // === 引用 ===
                ".article-body blockquote {" +
-               "  border-left: 4px solid #66BB6A;" +
+               "  border-left: 4px solid #1565C0;" +
                "  padding: 8px 16px;" +
                "  margin: 16px 0;" +
-               "  background: #f1f8e9;" +
+               "  background: #f5faf5;" +
                "  color: #49454f;" +
                "}" +
                ".article-body blockquote p { margin: 4px 0; }" +
@@ -404,12 +404,17 @@ public class ArticleCleaner {
 
                // === 暗色模式 ===
                "@media (prefers-color-scheme: dark) {" +
-               "  body { background: #1c1b1f; color: #e6e1e5; }" +
-               "  h1.article-title { border-bottom-color: #333; }" +
-               "  blockquote { background: #2d2d30; color: #c4c4c4; }" +
-               "  th { background: #2d2d30; }" +
-               "  th, td { border-color: #333; }" +
-               "  pre, code { background: #2d2d30; }" +
+               "  body { background: #1a1c1e; color: #e3e2e6; }" +
+               "  .article-wrap { background: #1a1c1e; }" +
+               "  h1.article-title { border-bottom-color: #2c2e30; }" +
+               "  blockquote { border-left-color: #00695C; background: #1e2022; color: #cac4d0; }" +
+               "  th { background: #2c2e30; }" +
+               "  th, td { border-color: #44474f; }" +
+               "  pre, code { background: #2c2e30; }" +
+               "  a { color: #42A5F5; }" +
+               "  img { opacity: 0.9; }" +
+               "  .article-body figcaption { color: #938f99; }" +
+               "  hr { border-top-color: #2c2e30; }" +
 
                "}" +
                "</style></head><body>" +

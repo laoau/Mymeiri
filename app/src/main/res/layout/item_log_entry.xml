@@ -14,7 +14,7 @@
         android:layout_width="4dp"
         android:layout_height="match_parent"
         android:layout_marginEnd="10dp"
-        android:background="@color/primary" />
+        android:background="?attr/colorPrimary" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -34,7 +34,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="11sp"
-                android:textColor="@color/nav_unselected"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:text="12:00:00" />
 
             <TextView
@@ -42,11 +42,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="11sp"
-                android:textColor="@color/nav_unselected"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginStart="8dp"
                 android:paddingHorizontal="4dp"
                 android:paddingVertical="1dp"
-                android:background="@color/surface_variant"
+                android:background="?attr/colorSurfaceVariant"
                 android:text="Tag" />
 
         </LinearLayout>
@@ -57,7 +57,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="13sp"
-            android:textColor="@color/on_surface"
+            android:textColor="?attr/colorOnSurface"
             android:layout_marginTop="2dp"
             android:lineSpacingMultiplier="1.2"
             android:text="Log message" />
@@ -68,9 +68,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="10sp"
-            android:textColor="@color/error"
+            android:textColor="?attr/colorError"
             android:layout_marginTop="4dp"
-            android:background="@color/error_container"
+            android:background="?attr/colorErrorContainer"
             android:padding="6dp"
             android:visibility="gone"
             android:typeface="monospace"

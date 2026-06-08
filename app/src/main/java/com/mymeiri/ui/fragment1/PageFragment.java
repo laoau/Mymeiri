@@ -83,6 +83,11 @@ public class PageFragment extends Fragment {
 
         recyclerView = root.findViewById(R.id.rv_news_list);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        recyclerView.setPadding(
+            recyclerView.getPaddingLeft(),
+            recyclerView.getPaddingTop(),
+            recyclerView.getPaddingRight(),
+            getResources().getDimensionPixelSize(R.dimen.spacing_xl));
 
         // 搜索栏
         searchBarContainer = root.findViewById(R.id.search_bar_container);

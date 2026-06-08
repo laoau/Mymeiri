@@ -130,6 +130,10 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         EditText etJsonArrayPath = view.findViewById(R.id.et_json_array_path);
         TextView tvHelpTitle = view.findViewById(R.id.tv_help_title);
         TextView tvHelpContent = view.findViewById(R.id.tv_help_content);
+        tvHelpTitle.setOnClickListener(v -> {
+            boolean visible = tvHelpContent.getVisibility() == View.VISIBLE;
+            tvHelpContent.setVisibility(visible ? View.GONE : View.VISIBLE);
+        });
         Button btnDebug = view.findViewById(R.id.btn_debug_selector);
         Button btnSave = view.findViewById(R.id.btn_save_rule);
         Button btnCancel = view.findViewById(R.id.btn_cancel_rule);

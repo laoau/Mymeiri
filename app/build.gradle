@@ -4,33 +4,33 @@ plugins {
 }
 
 android {
-    namespace 'com.mymeiri'
-    compileSdk 36
+    namespace = 'com.mymeiri'
+    compileSdk = 36
 
     defaultConfig {
-        applicationId 'com.mymeiri'
-        minSdk 21
-        targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        applicationId = 'com.mymeiri'
+        minSdk = 21
+        targetSdk = 34
+        versionCode = 1
+        versionName = '1.0'
 
-        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     buildFeatures {
-        viewBinding true
-        dataBinding true
+        viewBinding = true
+        dataBinding = true
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildTypes {
         release {
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     'proguard-rules.pro'
         }

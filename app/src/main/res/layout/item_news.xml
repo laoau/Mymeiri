@@ -8,9 +8,9 @@
     android:layout_marginTop="@dimen/spacing_sm"
     android:layout_marginBottom="@dimen/spacing_xs"
     app:cardCornerRadius="@dimen/card_corner_radius"
-    app:cardElevation="3dp"
+    app:cardElevation="2dp"
     app:strokeWidth="0.5dp"
-    app:strokeColor="@color/outline_variant"
+    app:strokeColor="?attr/colorOutlineVariant"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
@@ -20,12 +20,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- 播放中指示条（左侧绿色竖条） -->
+        <!-- 播放中指示条（左侧竖条） -->
         <View
             android:id="@+id/view_playing_indicator"
             android:layout_width="3dp"
             android:layout_height="match_parent"
-            android:background="@color/primary"
+            android:background="?attr/colorPrimary"
             android:visibility="gone"
             android:layout_gravity="start" />
 
@@ -35,78 +35,88 @@
             android:orientation="horizontal"
             android:padding="@dimen/spacing_md">
 
-        <!-- ====== 左侧图片（圆角） ====== -->
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/iv_news_image"
-            android:layout_width="100dp"
-            android:layout_height="80dp"
-            android:scaleType="centerCrop"
-            android:contentDescription="新闻图片"
-            android:background="@color/surface_variant"
-            android:importantForAccessibility="no"
-            app:shapeAppearanceOverlay="@style/RoundedImage" />
+            <!-- ====== 左侧图片（圆角） ====== -->
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/iv_news_image"
+                android:layout_width="100dp"
+                android:layout_height="80dp"
+                android:scaleType="centerCrop"
+                android:contentDescription="新闻图片"
+                android:background="?attr/colorSurfaceVariant"
+                android:importantForAccessibility="no"
+                app:shapeAppearanceOverlay="@style/RoundedImage" />
 
-        <!-- ====== 右侧文字区域 ====== -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="@dimen/spacing_md"
-            android:orientation="vertical">
-
-            <!-- 标题 -->
-            <TextView
-                android:id="@+id/tv_news_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textSize="@dimen/text_lg"
-                android:textStyle="bold"
-                android:textColor="@color/on_surface"
-                android:maxLines="2"
-                android:ellipsize="end"
-                android:lineSpacingMultiplier="1.15" />
-
-            <!-- 简介 -->
-            <TextView
-                android:id="@+id/tv_news_summary"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:textSize="@dimen/text_sm"
-                android:textColor="@color/on_surface_variant"
-                android:maxLines="2"
-                android:ellipsize="end"
-                android:layout_marginTop="@dimen/spacing_xs"
-                android:lineSpacingMultiplier="1.3" />
-
-            <!-- 底部信息行：时间 + 装饰点 -->
+            <!-- ====== 右侧文字区域 ====== -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_sm"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:orientation="vertical">
 
-                <!-- 类时钟装饰圆点 -->
-                <View
-                    android:layout_width="5dp"
-                    android:layout_height="5dp"
-                    android:background="@drawable/bg_time_dot" />
-
-                <!-- 时间 -->
+                <!-- 标题 -->
                 <TextView
-                    android:id="@+id/tv_news_time"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tv_news_title"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_xs"
-                    android:textSize="@dimen/text_xs"
-                    android:textColor="@color/outline" />
+                    android:textSize="@dimen/text_lg"
+                    android:textStyle="bold"
+                    android:textColor="?attr/colorOnSurface"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:lineSpacingMultiplier="1.15" />
+
+                <!-- 简介 -->
+                <TextView
+                    android:id="@+id/tv_news_summary"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:textSize="@dimen/text_sm"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:lineSpacingMultiplier="1.3" />
+
+                <!-- 底部信息行：时间 + 装饰点 + 更多按钮 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- 装饰圆点 -->
+                    <View
+                        android:layout_width="5dp"
+                        android:layout_height="5dp"
+                        android:background="@drawable/bg_time_dot" />
+
+                    <!-- 时间 -->
+                    <TextView
+                        android:id="@+id/tv_news_time"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="@dimen/spacing_xs"
+                        android:textSize="@dimen/text_xs"
+                        android:textColor="?attr/colorOutline" />
+
+                    <!-- 更多按钮（小箭头） -->
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/ic_chevron_right"
+                        android:contentDescription="更多"
+                        android:tint="?attr/colorOutline"
+                        android:visibility="gone" />
+
+                </LinearLayout>
 
             </LinearLayout>
 
         </LinearLayout>
-
-    </LinearLayout>
 
     </FrameLayout>
 

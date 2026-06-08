@@ -57,6 +57,15 @@ public class NewsDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_news_detail);
 
+        // 详情页使用浅色状态栏，与白色 Toolbar 统一
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(getColor(R.color.surface));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            }
+        }
+
         webView = findViewById(R.id.webView);
         progressBar = findViewById(R.id.progressBar);
         layoutError = findViewById(R.id.layout_error);

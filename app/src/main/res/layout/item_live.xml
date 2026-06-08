@@ -9,7 +9,7 @@
     app:cardCornerRadius="@dimen/card_corner_radius"
     app:cardElevation="2dp"
     app:strokeWidth="0.5dp"
-    app:strokeColor="@color/outline_variant"
+    app:strokeColor="?attr/colorOutlineVariant"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
@@ -40,7 +40,7 @@
                     android:layout_weight="1"
                     android:textSize="@dimen/text_lg"
                     android:textStyle="bold"
-                    android:textColor="@color/on_surface"
+                    android:textColor="?attr/colorOnSurface"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:lineSpacingMultiplier="1.15" />
@@ -69,7 +69,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:textSize="@dimen/text_sm"
-                    android:textColor="@color/on_surface_variant"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:maxLines="1"
                     android:ellipsize="middle" />
 
@@ -79,7 +79,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/spacing_sm"
                     android:textSize="@dimen/text_xs"
-                    android:textColor="@color/on_surface_variant"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
 
             </LinearLayout>
@@ -94,7 +94,7 @@
             android:padding="4dp"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
             android:contentDescription="删除"
-            android:tint="@color/on_surface_variant"
+            android:tint="?attr/colorOnSurfaceVariant"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless" />

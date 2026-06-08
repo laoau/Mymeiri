@@ -1,27 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!-- 暗色模式 ── 统一 Teal 色系 -->
+    <style name="Theme.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary_light</item>
-        <item name="colorPrimaryVariant">@color/primary</item>
-        <item name="colorOnPrimary">@color/black</item>
-        <item name="colorPrimaryContainer">@color/primary_dark</item>
+        <item name="colorOnPrimary">#FF000000</item>
+        <item name="colorPrimaryContainer">@color/primary</item>
         <item name="colorOnPrimaryContainer">@color/primary_container</item>
         <item name="colorSecondary">@color/secondary_light</item>
-        <item name="colorSecondaryVariant">@color/secondary</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <item name="colorSecondaryContainer">@color/secondary_dark</item>
+        <item name="colorOnSecondary">#FF000000</item>
+        <item name="colorSecondaryContainer">@color/secondary</item>
         <item name="colorOnSecondaryContainer">@color/secondary_container</item>
-        <item name="android:colorBackground">#FF1A1F1A</item>
-        <item name="colorSurface">#FF1E261E</item>
-        <item name="colorSurfaceVariant">#FF2C332C</item>
-        <item name="colorOnBackground">#FFE6E1E5</item>
-        <item name="colorOnSurface">#FFE6E1E5</item>
+        <item name="colorTertiary">@color/tertiary</item>
+        <item name="colorOnTertiary">#FF000000</item>
+        <item name="colorTertiaryContainer">@color/tertiary_container</item>
+        <item name="colorOnTertiaryContainer">#FF002F35</item>
+        <item name="android:colorBackground">#FF1A1C1E</item>
+        <item name="colorOnBackground">#FFE3E2E6</item>
+        <item name="colorSurface">#FF1E2022</item>
+        <item name="colorOnSurface">#FFE3E2E6</item>
+        <item name="colorSurfaceVariant">#FF2C2E30</item>
         <item name="colorOnSurfaceVariant">#FFCAC4D0</item>
         <item name="colorError">#FFCF6679</item>
-        <item name="colorErrorContainer">#FF93000A</item>
         <item name="colorOnError">#FF601410</item>
+        <item name="colorErrorContainer">#FF93000A</item>
+        <item name="colorOnErrorContainer">#FFFFDAD6</item>
         <item name="colorOutline">#FF938F99</item>
         <item name="colorOutlineVariant">#FF44474F</item>
-        <item name="android:statusBarColor" tools:targetApi="21">#FF1A1F1A</item>
+        <item name="android:statusBarColor" tools:targetApi="21">#FF1A1C1E</item>
         <item name="android:navigationBarColor" tools:targetApi="21">#FF1E1E1E</item>
     </style>
 </resources>

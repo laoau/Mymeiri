@@ -13,7 +13,7 @@
         android:layout_marginBottom="12dp"
         android:paddingHorizontal="8dp"
         android:text="共匹配到 N 条"
-        android:textColor="@color/primary_dark"
+        android:textColor="?attr/colorPrimary"
         android:textSize="14sp"
         android:textStyle="bold" />
 

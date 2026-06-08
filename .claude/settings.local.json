@@ -74,7 +74,9 @@
       "WebFetch(domain:relatedrepos.com)",
       "WebFetch(domain:blog.gitcode.com)",
       "mcp__context-manager__find_symbol",
-      "WebFetch(domain:m.qingting.fm)"
+      "WebFetch(domain:m.qingting.fm)",
+      "WebFetch(domain:gitee.com)",
+      "Bash(git fetch:*)"
     ]
   }
 }

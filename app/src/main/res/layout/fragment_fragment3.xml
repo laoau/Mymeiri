@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background"
+    android:background="?android:attr/colorBackground"
     android:padding="16dp"
     tools:context=".ui.fragment3.Fragment3">
 
@@ -13,9 +13,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="设置"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:textColor="@color/primary_dark"
+        style="@style/TextHeadline"
+        android:textColor="?attr/colorPrimary"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="20dp" />
 
@@ -28,7 +27,7 @@
         android:foreground="?attr/selectableItemBackground"
         app:cardCornerRadius="12dp"
         app:cardElevation="2dp"
-        app:cardBackgroundColor="@color/surface">
+        app:cardBackgroundColor="?attr/colorSurface">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -44,8 +43,8 @@
                 android:contentDescription="爬虫"
                 android:scaleType="center"
                 android:padding="10dp"
-                android:tint="@color/primary_dark"
-                android:background="@color/primary_container"
+                android:tint="?attr/colorPrimary"
+                android:background="?attr/colorPrimaryContainer"
                 android:layout_marginEnd="16dp" />
 
             <LinearLayout
@@ -60,24 +59,24 @@
                     android:text="爬虫规则管理"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    android:textColor="@color/primary_dark" />
+                    android:textColor="?attr/colorPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="添加和管理爬虫规则"
                     android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:layout_marginTop="2dp" />
 
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textSize="24sp"
-                android:textColor="@color/nav_unselected" />
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_chevron_right"
+                android:contentDescription="更多"
+                android:tint="?attr/colorOutline" />
 
         </LinearLayout>
 
@@ -94,7 +93,7 @@
         android:foreground="?attr/selectableItemBackground"
         app:cardCornerRadius="12dp"
         app:cardElevation="2dp"
-        app:cardBackgroundColor="@color/surface">
+        app:cardBackgroundColor="?attr/colorSurface">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -110,8 +109,8 @@
                 android:contentDescription="日志"
                 android:scaleType="center"
                 android:padding="10dp"
-                android:tint="@color/primary_dark"
-                android:background="@color/primary_container"
+                android:tint="?attr/colorPrimary"
+                android:background="?attr/colorPrimaryContainer"
                 android:layout_marginEnd="16dp" />
 
             <LinearLayout
@@ -126,7 +125,7 @@
                     android:text="日志记录"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    android:textColor="@color/primary_dark" />
+                    android:textColor="?attr/colorPrimary" />
 
                 <TextView
                     android:id="@+id/tv_log_summary"
@@ -134,17 +133,17 @@
                     android:layout_height="wrap_content"
                     android:text="查看应用运行日志"
                     android:textSize="13sp"
-                    android:textColor="@color/nav_unselected"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:layout_marginTop="2dp" />
 
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textSize="24sp"
-                android:textColor="@color/nav_unselected" />
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_chevron_right"
+                android:contentDescription="更多"
+                android:tint="?attr/colorOutline" />
 
         </LinearLayout>
 

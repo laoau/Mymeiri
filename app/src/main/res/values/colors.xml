@@ -1,43 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 主色调 - 淡绿 -->
-    <color name="primary">#FF66BB6A</color>
-    <color name="primary_light">#FF81C784</color>
-    <color name="primary_dark">#FF388E3C</color>
-    <color name="primary_container">#FFC8E6C9</color>
-    <color name="on_primary_container">#FF1B5E20</color>
+    <!-- ======== 统一 Blue 色系 — 专业稳重，新闻 App 经典 ======== -->
 
-    <!-- 次要色 - 薄荷绿 -->
-    <color name="secondary">#FF26A69A</color>
-    <color name="secondary_light">#FF4DB6AC</color>
-    <color name="secondary_dark">#FF00897B</color>
-    <color name="secondary_container">#FFB2DFDB</color>
-    <color name="on_secondary_container">#FF00201E</color>
-
-    <!-- 背景/表面 - 极淡绿 -->
-    <color name="background">#FFF1F8E9</color>
-    <color name="surface">#FFFFFFFF</color>
-    <color name="surface_variant">#FFE8F5E9</color>
-
-    <!-- 错误色 -->
-    <color name="error">#FFD32F2F</color>
-    <color name="error_container">#FFFFCDD2</color>
-
-    <!-- 文字色 -->
+    <!-- Primary ── 主色 -->
+    <color name="primary">#FF1565C0</color>           <!-- Blue 800 -->
+    <color name="primary_light">#FF42A5F5</color>     <!-- Blue 400 -->
+    <color name="primary_dark">#FF0D47A1</color>      <!-- Blue 900 -->
     <color name="on_primary">#FFFFFFFF</color>
+    <color name="primary_container">#FFBBDEFB</color> <!-- Blue 100 -->
+    <color name="on_primary_container">#FF002171</color>
+
+    <!-- Secondary ── 同色系辅色 -->
+    <color name="secondary">#FF1976D2</color>          <!-- Blue 700 -->
+    <color name="secondary_light">#FF64B5F6</color>    <!-- Blue 300 -->
+    <color name="secondary_dark">#FF1565C0</color>     <!-- Blue 800 -->
     <color name="on_secondary">#FFFFFFFF</color>
-    <color name="on_background">#FF1C1B1F</color>
-    <color name="on_surface">#FF1C1B1F</color>
-    <color name="on_surface_variant">#FF49454F</color>
+    <color name="secondary_container">#FFBBDEFB</color><!-- Blue 100 -->
+    <color name="on_secondary_container">#FF002171</color>
+
+    <!-- Tertiary ── 点缀色 -->
+    <color name="tertiary">#FF00838F</color>           <!-- Cyan 800 -->
+    <color name="on_tertiary">#FFFFFFFF</color>
+    <color name="tertiary_container">#FFB2EBF2</color> <!-- Cyan 100 -->
+    <color name="on_tertiary_container">#FF002F35</color>
+
+    <!-- Error ── 错误色 -->
+    <color name="error">#FFD32F2F</color>
     <color name="on_error">#FFFFFFFF</color>
+    <color name="error_container">#FFFFCDD2</color>
+    <color name="on_error_container">#FF410E0B</color>
+
+    <!-- Background / Surface ── 暖白背景 -->
+    <color name="background">#FFFAFAF8</color>
+    <color name="on_background">#FF1C1B1F</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="on_surface">#FF1C1B1F</color>
+    <color name="surface_variant">#FFF5F5F0</color>
+    <color name="on_surface_variant">#FF49454F</color>
+
+    <!-- Outline ── 边框 -->
+    <color name="outline">#FF79747E</color>
+    <color name="outline_variant">#FFCAC4D0</color>
 
     <!-- 基础色 -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="outline">#FFA5D6A7</color>
-    <color name="outline_variant">#FFC8E6C9</color>
 
-    <!-- 底部导航图标选中色 -->
+    <!-- 导航 -->
     <color name="nav_selected">@color/primary</color>
     <color name="nav_unselected">#FF9E9E9E</color>
 </resources>

@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background">
+    android:background="?android:attr/colorBackground">
 
     <!-- 搜索栏：仅搜索规则时显示 -->
     <LinearLayout
@@ -13,7 +13,7 @@
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp"
-        android:background="@color/surface"
+        android:background="?attr/colorSurface"
         android:gravity="center_vertical"
         android:visibility="gone">
 
@@ -34,9 +34,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:backgroundTint="@color/primary"
+            android:backgroundTint="?attr/colorPrimary"
             android:text="搜索"
-            android:textColor="@color/white"
+            android:textColor="?attr/colorOnPrimary"
             android:paddingHorizontal="16dp"
             android:paddingVertical="8dp"
             android:textSize="14sp" />

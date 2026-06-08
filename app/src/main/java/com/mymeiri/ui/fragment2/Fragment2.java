@@ -87,6 +87,11 @@ public class Fragment2 extends Fragment {
         adapter = new LiveAdapter(requireContext(), linkData);
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
+        recyclerView.setPadding(
+            recyclerView.getPaddingLeft(),
+            recyclerView.getPaddingTop(),
+            recyclerView.getPaddingRight(),
+            getResources().getDimensionPixelSize(R.dimen.spacing_xl));
 
         adapter.setOnItemClickListener(new LiveAdapter.OnItemClickListener() {
             @Override

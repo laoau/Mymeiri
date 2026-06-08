@@ -17,6 +17,15 @@
     <dimen name="card_corner_radius">12dp</dimen>
     <dimen name="button_corner_radius">8dp</dimen>
     <dimen name="badge_corner_radius">9dp</dimen>
+    <!-- ======== Material 3 Shape 尺寸 ======== -->
+    <dimen name="shape_small">4dp</dimen>
+    <dimen name="shape_medium">8dp</dimen>
+    <dimen name="shape_large">12dp</dimen>
+
+    <!-- ======== Card 默认值 ======== -->
+    <dimen name="card_elevation">1dp</dimen>
+    <dimen name="card_stroke_width">0.5dp</dimen>
+
     <dimen name="fab_size">56dp</dimen>
     <dimen name="icon_size_sm">20dp</dimen>
     <dimen name="icon_size_md">24dp</dimen>

@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface">
+    android:background="?attr/colorSurface">
 
     <!-- 主内容区 -->
     <LinearLayout
@@ -10,12 +10,12 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Toolbar -->
+        <!-- Toolbar（使用主题色，跟随主题变化） -->
         <LinearLayout
             android:id="@+id/toolbar_rule"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:background="@color/primary"
+            android:background="?attr/colorPrimary"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:elevation="4dp">
@@ -27,7 +27,7 @@
                 android:gravity="center"
                 android:paddingHorizontal="16dp"
                 android:text="@string/rule_title"
-                android:textColor="@color/on_primary"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="18sp"
                 android:visibility="gone" />
 
@@ -38,7 +38,7 @@
                 android:layout_weight="1"
                 android:paddingStart="16dp"
                 android:text="@string/rule_title"
-                android:textColor="@color/on_primary"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="18sp" />
 
             <!-- 搜索按钮 -->
@@ -49,7 +49,7 @@
                 android:src="@drawable/ic_search"
                 android:contentDescription="搜索"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:tint="@color/on_primary"
+                android:tint="?attr/colorOnPrimary"
                 android:scaleType="center"
                 android:padding="12dp" />
 
@@ -61,7 +61,7 @@
                 android:src="@drawable/ic_file_download"
                 android:contentDescription="导入"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:tint="@color/on_primary"
+                android:tint="?attr/colorOnPrimary"
                 android:scaleType="center"
                 android:padding="12dp" />
 
@@ -73,7 +73,7 @@
                 android:src="@drawable/ic_file_upload"
                 android:contentDescription="导出"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:tint="@color/on_primary"
+                android:tint="?attr/colorOnPrimary"
                 android:scaleType="center"
                 android:padding="12dp" />
 
@@ -87,7 +87,7 @@
             android:orientation="horizontal"
             android:paddingHorizontal="12dp"
             android:paddingVertical="8dp"
-            android:background="@color/surface_variant"
+            android:background="?attr/colorSurfaceVariant"
             android:visibility="gone">
 
             <EditText
@@ -108,7 +108,7 @@
                 android:src="@drawable/ic_close"
                 android:contentDescription="关闭搜索"
                 android:padding="10dp"
-                android:tint="@color/primary_dark"
+                android:tint="?attr/colorPrimary"
                 android:background="?attr/selectableItemBackgroundBorderless" />
 
         </LinearLayout>
@@ -142,7 +142,7 @@
             android:contentDescription="爬虫"
             android:scaleType="center"
             android:padding="12dp"
-            android:tint="@color/outline" />
+            android:tint="?attr/colorOutline" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -151,7 +151,7 @@
             android:gravity="center"
             android:lineSpacingMultiplier="1.5"
             android:text="@string/rule_empty"
-            android:textColor="@color/nav_unselected"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
     </LinearLayout>
@@ -163,11 +163,11 @@
         android:layout_height="56dp"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:backgroundTint="@color/primary"
+        android:backgroundTint="?attr/colorPrimary"
         android:contentDescription="@string/rule_add"
         android:elevation="6dp"
         android:padding="16dp"
         android:src="@android:drawable/ic_input_add"
-        android:tint="@color/on_primary" />
+        android:tint="?attr/colorOnPrimary" />
 
 </FrameLayout>

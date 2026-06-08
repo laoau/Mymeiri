@@ -11,6 +11,8 @@ import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -45,6 +47,9 @@ public class AudioPlayerActivity extends AppCompatActivity {
     // 分P切换控件
     private LinearLayout layoutEpisodeControls;
     private TextView btnPrevEpisode, btnNextEpisode, tvEpisodeInfo;
+    /** 全屏切换 */
+    private ImageButton btnFullscreen;
+    private boolean isFullscreen;
 
     /** 分P数据 */
     private String bvid;
@@ -147,7 +152,16 @@ public class AudioPlayerActivity extends AppCompatActivity {
         btnNextEpisode = findViewById(R.id.btn_next_episode);
         tvEpisodeInfo = findViewById(R.id.tv_episode_info);
 
-        toolbar.setNavigationOnClickListener(v -> finish());
+        btnFullscreen = findViewById(R.id.btn_fullscreen);
+        btnFullscreen.setOnClickListener(v -> toggleFullscreen());
+
+        toolbar.setNavigationOnClickListener(v -> {
+            if (isFullscreen) {
+                toggleFullscreen();
+            } else {
+                finish();
+            }
+        });
 
         Intent intent = getIntent();
         String url = intent.getStringExtra("audio_url");
@@ -251,7 +265,11 @@ public class AudioPlayerActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        finish();
+        if (isFullscreen) {
+            exitFullscreen();
+        } else {
+            finish();
+        }
     }
 
     private void updatePlaceholderVisibility() {
@@ -261,8 +279,13 @@ public class AudioPlayerActivity extends AppCompatActivity {
 
         androidx.media3.common.VideoSize vs = player.getVideoSize();
         boolean hasVideo = vs != null && vs.width > 0 && vs.height > 0;
-        runOnUiThread(() ->
-                tvAudioPlaceholder.setVisibility(hasVideo ? View.GONE : View.VISIBLE));
+        runOnUiThread(() -> {
+            tvAudioPlaceholder.setVisibility(hasVideo ? View.GONE : View.VISIBLE);
+            if (btnFullscreen != null) {
+                btnFullscreen.setVisibility(hasVideo && controlsVisible ? View.VISIBLE : View.GONE);
+                if (!hasVideo) isFullscreen = false;
+            }
+        });
     }
 
     private void unbindServiceIfBound() {
@@ -309,16 +332,22 @@ public class AudioPlayerActivity extends AppCompatActivity {
     private void showControls() {
         controlsVisible = true;
         toolbar.setVisibility(View.VISIBLE);
+        if (btnFullscreen != null) {
+            btnFullscreen.setVisibility(View.VISIBLE);
+        }
         if (layoutEpisodeControls != null
                 && episodesList != null && episodesList.length() > 1) {
             layoutEpisodeControls.setVisibility(View.VISIBLE);
         }
-        startAutoHideTimer();
+        if (!isFullscreen) startAutoHideTimer();
     }
 
     private void hideControls() {
         controlsVisible = false;
         toolbar.setVisibility(View.GONE);
+        if (btnFullscreen != null) {
+            btnFullscreen.setVisibility(View.GONE);
+        }
         if (layoutEpisodeControls != null) {
             layoutEpisodeControls.setVisibility(View.GONE);
         }
@@ -328,6 +357,59 @@ public class AudioPlayerActivity extends AppCompatActivity {
     private void startAutoHideTimer() {
         autoHideHandler.removeCallbacks(autoHideRunnable);
         autoHideHandler.postDelayed(autoHideRunnable, 3000);
+    }
+
+    // ==================== 全屏切换 ====================
+
+    private void toggleFullscreen() {
+        if (isFullscreen) {
+            exitFullscreen();
+        } else {
+            enterFullscreen();
+        }
+    }
+
+    private void enterFullscreen() {
+        isFullscreen = true;
+        // 隐藏 toolbar 和分P栏
+        toolbar.setVisibility(View.GONE);
+        if (layoutEpisodeControls != null) {
+            layoutEpisodeControls.setVisibility(View.GONE);
+        }
+        // PlayerView 填满屏幕
+        playerView.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        playerView.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL);
+        // 隐藏系统状态栏 + 导航栏（沉浸模式）
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        // 更新全屏按钮图标
+        btnFullscreen.setImageResource(android.R.drawable.ic_menu_zoom);
+    }
+
+    private void exitFullscreen() {
+        isFullscreen = false;
+        // 恢复 toolbar
+        toolbar.setVisibility(View.VISIBLE);
+        btnFullscreen.setVisibility(View.VISIBLE);
+        // 恢复 PlayerView 布局
+        playerView.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        playerView.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        // 恢复系统状态栏
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        // 更新全屏按钮图标
+        btnFullscreen.setImageResource(android.R.drawable.ic_menu_zoom);
     }
 
     // ==================== 分P切换 ====================
