@@ -500,6 +500,8 @@ public class CrawlExecutor {
         String value;
         if ("html".equalsIgnoreCase(actualMode)) {
             value = matched.html();
+        } else if ("text".equalsIgnoreCase(actualMode) || "text()".equalsIgnoreCase(actualMode)) {
+            value = matched.text();
         } else if (actualMode != null && !actualMode.isEmpty()) {
             if (baseUri != null) {
                 String abs = matched.attr("abs:" + actualMode);
@@ -1329,6 +1331,8 @@ public class CrawlExecutor {
                         if (!matched.isEmpty()) {
                             if ("html".equalsIgnoreCase(cleanAttr)) {
                                 value = matched.html();
+                            } else if ("text".equalsIgnoreCase(cleanAttr) || "text()".equalsIgnoreCase(cleanAttr)) {
+                                value = matched.text();
                             } else if (cleanAttr != null && !cleanAttr.isEmpty()) {
                                 value = matched.attr("abs:" + cleanAttr);
                                 if (value.isEmpty()) value = matched.attr(cleanAttr);

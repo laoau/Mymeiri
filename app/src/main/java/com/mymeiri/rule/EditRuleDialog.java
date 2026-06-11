@@ -688,28 +688,46 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
         new AlertDialog.Builder(requireContext())
                 .setTitle("📖 详情页规则说明")
                 .setMessage(
-                        "配置详情页选择器后，点击新闻条目时会按规则提取内容。\n\n" +
-                        "━━━ 正文提取（阅读模式） ━━━\n" +
+                        "配置详情页选择器后，点击新闻条目时按规则提取内容。\n\n" +
+                        "━━━ 正文提取 ━━━\n" +
                         "• 正文选择器：提取文章正文 HTML\n" +
                         "• 标题/时间/图片：可选，提取对应信息\n" +
                         "• 不写 @@attr 时自动回退：\n" +
-                        "  src → data-src → data-original → …\n\n" +
-                        "━━━ 视频播放（新增） ━━━\n" +
+                        "  src → data-src → data-original → …\n" +
+                        "• 不配正文选择器时自动检测正文\n\n" +
+                        "━━━ 视频提取 ━━━\n" +
                         "• 视频选择器：提取视频播放地址\n" +
-                        "• 填写后自动提取视频并播放\n" +
-                        "• 提取失败自动降级到正文阅读\n" +
-                        "• 自动回退多个属性：\n" +
-                        "  src → href → data-src → data-url\n\n" +
-                        "━━━ 常见写法示例 ━━━\n" +
-                        "视频选择器 │ 含义\n" +
-                        "─────────────────\n" +
-                        "video       │ video 标签任何属性\n" +
-                        "video@@src  │ 强制取 src\n" +
+                        "• 提取成功 → 播放器播放\n" +
+                        "• 提取失败 → 自动降级阅读模式\n" +
+                        "• 不写 @@attr 自动回退：\n" +
+                        "  src → href → data-src → data-url → text()\n\n" +
+                        "━━━ @@text() ━━━\n" +
+                        "• 取元素的纯文本内容\n" +
+                        "• 常见用途：取 script 标签里的数据\n" +
+                        "• 写法：script@@text()\n" +
+                        "• 常配合 @@between 一起用\n\n" +
+                        "━━━ @@between(前缀,后缀) ━━━\n" +
+                        "• 在取到的文本中截取两个标记之间的内容\n" +
+                        "• 所有选择器字段都支持（正文、视频等）\n" +
+                        "• prefix/suffix 含逗号时用 \\, 转义\n" +
+                        "• 不需要勾选字符串截取\n\n" +
+                        "━━━ 正文和视频独立配置 ━━━\n" +
+                        "正文和视频不冲突，可以各自用不同方式：\n" +
+                        "• 正文用 CSS 取页面元素\n" +
+                        "• 视频用 @@text()@@between() 从脚本截取\n" +
+                        "• 两者互不影响，不需要切模式\n\n" +
+                        "━━━ 常见写法 ━━━\n" +
+                        "video │ video 标签任何属性\n" +
+                        "video@@src │ 强制取 src\n" +
                         "iframe@@src │ iframe 嵌入视频\n" +
                         "div@@data-video │ 自定义属性\n" +
-                        ".//video/@src  │ XPath 写法\n\n" +
-                        "💡 提示：不写 @@attr 会自动尝试多个属性，" +
-                        "推荐优先使用！")
+                        "script@@text() │ 取脚本内容\n" +
+                        "script@@text()@@between(mobileUrl\":\",\")\n" +
+                        "  │ 从脚本里截取 mobileUrl 的值\n" +
+                        ".//video/@src │ XPath\n\n" +
+                        "💡 提示：正文用CSS、视频从脚本截取时，\n" +
+                        "选择器类型保持 CSS 即可，视频选择器里\n" +
+                        "直接用 @@text()@@between()")
                 .setPositiveButton("知道了", null)
                 .show();
     }
@@ -1219,15 +1237,21 @@ public class EditRuleDialog extends BottomSheetDialogFragment {
                     "  span@@data-time         ← 属性取值\n" +
                     "  .desc@@html             ← innerHTML\n" +
                     "  .start||-||.end         ← 多选择器拼接\n\n" +
+                    "▼ @@text() 取纯文本:\n" +
+                    "  script@@text()          ← 取脚本内容\n" +
+                    "  script@@text()@@between(url\":\",\")\n" +
+                    "                          ← 从脚本截取URL\n\n" +
                     "💡 提示:\n" +
                     "• @@attr 语法: 选择器@@属性名\n" +
                     "  (如 img@@data-src)\n" +
                     "• @@html 取 innerHTML\n" +
+                    "• @@text() 取纯文本（常用于 script 标签）\n" +
                     "• 图片默认自动回退 data-src 等懒加载属性\n" +
                     "• 选择器1||sep||选择器2 拼接多字段\n" +
                     "• @@attr@@between(前缀,后缀) 从属性值截取\n" +
                     "  例: a@@href@@between(/detail/,?) → 取中间ID\n" +
-                    "  例: img@@data-src@@between(thumb:,|url)\n\n" +
+                    "  例: img@@data-src@@between(thumb:,|url)\n" +
+                    "  例: script@@text()@@between(url\":\",\")\n\n" +
                     "━━━ 占位符（URL 和请求头中可用） ━━━\n" +
                     "{timestamp}  当前时间戳(秒)\n" +
                     "{random}     随机6位数字\n" +

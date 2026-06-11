@@ -1,625 +1,506 @@
-# Mymeiri 爬虫规则使用指南
+# Mymeiri 爬虫规则完整指南
 
 ## 目录
 
 1. [概述](#1-概述)
 2. [通用配置](#2-通用配置)
-3. [CSS 选择器](#3-css-选择器)
+3. [CSS 选择器完整语法](#3-css-选择器完整语法)
 4. [XPath 选择器](#4-xpath-选择器)
 5. [JSON 路径](#5-json-路径)
-6. [调试功能](#6-调试功能)
-7. [常见问题排查](#7-常见问题排查)
+6. [字符串截取](#6-字符串截取)
+7. [列表页规则](#7-列表页规则)
+8. [详情页规则](#8-详情页规则)
+9. [视频提取](#9-视频提取)
+10. [决策树](#10-决策树)
+11. [调试功能](#11-调试功能)
+12. [常见问题排查](#12-常见问题排查)
 
 ---
 
 ## 1. 概述
 
-每条爬虫规则定义如何从一个网页或 API 接口中提取新闻列表。一个完整的规则包含：
+每条爬虫规则定义如何从一个网页或 API 中提取数据。规则分为两层：
 
-| 字段 | 必填 | 说明 |
-|------|------|------|
-| 规则名称 | 是 | 在列表中显示的名称 |
-| 目标网址 | 是 | 要抓取的网页 URL |
-| 列表项选择器 | 是 | 选取每条新闻的外层容器 |
-| 标题选择器 | 是 | 在列表项内提取标题 |
-| 链接选择器 | 是 | 在列表项内提取详情页链接 |
-| 图片选择器 | 否 | 提取图片地址 |
-| 时间选择器 | 否 | 提取发布时间 |
-| 摘要选择器 | 否 | 提取内容摘要 |
-| 目标Tab | 否 | 存入首页的哪个标签页 |
+- **列表页规则** — 从列表页提取每条新闻的标题、链接、图片等
+- **详情页规则** — 点击列表项后，从详情页提取正文、视频等
 
-支持三种选择器类型，创建规则时可自由切换：
+支持三种选择器类型，可在列表页和详情页分别设置：
 
-- **CSS 选择器** — 适用于标准 HTML 网页
-- **XPath** — 适用于结构复杂的 HTML 网页
-- **JSON 路径** — 适用于 API 接口返回的 JSON 数据
+| 类型 | 适用场景 |
+|------|---------|
+| **CSS 选择器** | 标准 HTML 网页（最常用） |
+| **XPath** | 结构复杂的 HTML |
+| **JSON 路径** | API 接口或内嵌 JSON 数据 |
 
 ---
 
 ## 2. 通用配置
 
-### 2.1 目标 URL
+### 2.1 基础字段
 
-直接填写网页或 API 的完整地址：
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| 规则名称 | 是 | 在列表中显示的名称 |
+| 目标网址 | 是 | 要抓取的网页或 API URL |
+| 目标 Tab | 否 | 数据归入首页的哪个标签页 |
+| 自定义请求头 | 否 | JSON 格式，如 `{"Cookie":"..."}` |
+
+### 2.2 选择器类型切换
+
+列表页和详情页可以独立设置选择器类型：
+
+- **列表页选择器类型** — 影响标题、链接、图片等列表字段
+- **详情页选择器类型** — 影响正文、视频等详情字段
+
+### 2.3 选择器通用语法
+
+所有选择器字段遵循统一的 `selector@@mode` 语法：
 
 ```
-https://example.com/news
-https://api.example.com/v1/articles
+selector              → 选择元素（CSS/XPath/JSON路径）
+@@mode                → 指定取值方式（可选，不写则用默认）
+@@between(p,s)        → 在取到的文本中进一步截取（可选）
 ```
 
-### 2.2 目标 Tab
-
-抓取的新闻会出现在首页的对应标签页中。多个规则可以使用同一个 Tab 名称，它们的数据会合并到同一个标签页。
-
-例如：两个规则的目标 Tab 都填"推荐"，首页就会有一个"推荐"标签页显示两个规则的抓取结果。
-
-### 2.3 自定义请求头
-
-JSON 格式，用于设置额外的 HTTP 请求头，常用于绕过反爬或设置 Referer：
-
-```json
-{"User-Agent":"Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36","Referer":"https://example.com","Cookie":"session=abc123"}
-```
-
-新建规则时会自动填入默认 User-Agent。
-
-### 2.4 选择器类型
-
-通过 CSS / XPath / JSON 路径 三个 RadioButton 切换，切换后下方的帮助示例会自动更新。
+**完整形式：** `selector@@mode@@between(prefix,suffix)`
 
 ---
 
-## 3. CSS 选择器
+## 3. CSS 选择器完整语法
 
-适用于标准 HTML 结构页面。使用 Jsoup 库解析。
-
-### 3.1 基本语法
-
-CSS 选择器直接写标准的 CSS selector 语法：
+### 3.1 基本选择器
 
 | 写法 | 含义 | 示例 |
 |------|------|------|
 | `.class` | class 选择器 | `.news-item` |
 | `#id` | ID 选择器 | `#main` |
-| `tag` | 标签选择器 | `div`, `a`, `img` |
+| `tag` | 标签选择器 | `div`, `a`, `img`, `script` |
 | `parent > child` | 直接子元素 | `ul > li` |
 | `parent child` | 后代元素 | `.list .item` |
 | `tag[attr]` | 属性选择器 | `a[href]` |
 | `tag[attr=val]` | 属性值匹配 | `div[class=item]` |
 | `sel1, sel2` | 组合选择器 | `h2.title, h3.entry-title` |
+| `tag:nth-of-type(N)` | 第 N 个标签 | `script:nth-of-type(3)` |
 
-更多选择器语法参考 Jsoup 文档（支持大部分 CSS 选择器）。
+### 3.2 `@@` 模式语法
 
-### 3.2 默认提取行为
+| 写法 | 含义 | 适用场景 |
+|------|------|---------|
+| **不写 `@@`** | 按字段类型自动回退（见下方） | 标题、链接、图片等 |
+| `@@attr` | 取指定属性 | `@@href`、`@@data-src` |
+| `@@text()` | 取元素纯文本 | 脚本内容、隐藏文本 |
+| `@@html` | 取 innerHTML | 富文本内容 |
+| `@@between(p,s)` | 在结果中截取 p→s 之间的内容 | 从脚本文本中提取 URL |
 
-不写 `@@` 时的默认行为：
+#### 默认自动回退行为
 
-| 选择器 | 默认提取 |
-|--------|---------|
-| 标题选择器 | `text()` — 纯文本 |
-| 链接选择器 | `abs:href` → `href` — 链接地址 |
-| 图片选择器 | `abs:src` → `src` → 懒加载属性回退 |
-| 时间选择器 | `text()` — 纯文本 |
-| 摘要选择器 | `text()` — 纯文本 |
+不写 `@@` 时的按字段默认行为：
 
-### 3.3 进阶语法：@@ 属性/模式指定
+| 选择器用途 | 默认尝试顺序 |
+|-----------|------------|
+| 标题/时间/摘要 | `text()` |
+| 链接 | `abs:href` → `href` |
+| 图片 | `abs:src` → `src` → `data-src` → `data-original` → `data-lazy-src` → `data-original-src` → `data-actualsrc` |
+| 视频（详情页） | `src` → `href` → `data-src` → `data-url` → `data-video` → `text()` |
 
-在 CSS 选择器后加 `@@` 可以指定提取方式：
+### 3.3 `@@between()` 子串截取
+
+从取到的文本中提取指定标记之间的内容：
 
 ```
-selector@@attribute
+selector@@mode@@between(prefix,suffix)
 ```
 
-#### 提取指定属性
+| 参数 | 说明 |
+|------|------|
+| `prefix` | 开始标记，从此之后开始取 |
+| `suffix` | 结束标记，遇到第一个此字符停止 |
+| `\,` | 如果 prefix 或 suffix 中包含逗号，用 `\,` 转义 |
+
+**示例：**
+
+```
+// 从 script 文本中提取 mobileUrl 的值
+script@@text()@@between(mobileUrl":",")
+
+// 从文本中提取标题
+.title@@between(【,】)
+
+// prefix 中含逗号时需要转义
+.data@@between(key1\\:value1\\,,end)
+```
+
+#### 补充说明
+
+- `@@between` 支持在所有选择器字段中使用，不限视频
+- prefix 和 suffix 在原始文本中必须存在，否则返回空
+- 只取第一个匹配项
+
+### 3.4 URL 自动拼接
+
+提取到的相对路径自动拼接为绝对 URL（基于页面 URL）。
+
+### 3.5 完整示例
 
 ```css
-/* 默认提取 href */
-a
-
-/* 提取 data-url 属性 */
-a@@data-url
-
-/* 提取 data-src（懒加载图片） */
-img@@data-src
-
-/* 提取 data-time（某些网站时间存在 data 属性里） */
-span@@data-time
-
-/* 从 div 的 style 属性中提取背景图 */
-div.cover@@style
-
-/* 提取 title 属性（鼠标悬停提示） */
-a@@title
-```
-
-#### 提取 innerHTML
-
-```
-selector@@html
-```
-
-```css
-/* 取元素的 innerHTML（包含子标签） */
-.rich-content@@html
-```
-
-#### 完整示例
-
-```css
-/* 场景：列表中的每个 a 标签，链接存在 data-url 里 */
-itemSelector: .news-item
-titleSelector: h2.title          ← 取.text()
-linkSelector: a@@data-url       ← 取 data-url 属性
-imageSelector: img@@data-src    ← 取 data-src 属性
-timeSelector: span.date         ← 取.text()
-summarySelector: p.desc@@html   ← 取 innerHTML
-```
-
-### 3.4 懒加载图片自动回退
-
-图片选择器不指定 `@@` 时，按以下顺序自动尝试：
-
-```
-abs:src → src → data-src → data-original → data-lazy-src → data-original-src → data-actualsrc
-```
-
-这覆盖了大多数网站的懒加载方案。如果还是不生效，可以手动指定：
-
-```
-img@@data-original
-```
-
-### 3.5 URL 自动拼接
-
-链接和图片的提取结果如果是相对路径（如 `/article/123`），会自动拼接成绝对 URL（如 `https://example.com/article/123`）。
-
-### 3.6 常见场景示例
-
-#### 场景一：标准新闻列表
-
-```html
-<div class="news-list">
-  <div class="item">
-    <h2 class="title"><a href="/article/1">新闻标题</a></h2>
-    <img src="https://example.com/img/1.jpg">
-    <span class="time">2024-01-01</span>
-    <p class="desc">新闻摘要内容</p>
-  </div>
-  ...
-</div>
-```
-
-```
+/* 列表页：标准新闻列表 */
 itemSelector: .news-list > .item
-titleSelector: h2.title a       ← 取 h2.title 下 a 标签的 text()
-linkSelector: h2.title a        ← 取 h2.title 下 a 标签的 href
+titleSelector: h2.title
+linkSelector: a
 imageSelector: img
 timeSelector: .time
-summarySelector: .desc
+summarySelector: p.desc
+
+/* 详情页：正文用CSS，视频从脚本截取 */
+contentSelector: .article-body
+videoSelector: script@@text()@@between(videoUrl":",")
+
+/* 提取脚本中的 JSON 数据 */
+titleSelector: script@@text()@@between(title":",")
+
+/* 取自定义属性 */
+imageSelector: img@@data-original
+linkSelector: a@@data-url
 ```
-
-#### 场景二：属性存数据的懒加载页面
-
-```html
-<div class="feed-item" data-url="/article/2">
-  <img class="lazy" data-src="https://example.com/img/2.jpg">
-  <div class="info">
-    <h3>标题文本</h3>
-    <span data-time="2024-01-02">2天前</span>
-  </div>
-</div>
-```
-
-```
-itemSelector: .feed-item
-titleSelector: .info h3
-linkSelector: @@data-url        ← 从 item 本身取 data-url！
-imageSelector: img.lazy@@data-src
-timeSelector: span@@data-time
-```
-
-> 注意：`itemSelector` 匹配到的元素本身也可以作为选择器上下文。如果链接存在列表项容器上，链接选择器可以直接写 `@@data-url`（选择器部分留空取当前列表项）。
-
-#### 场景三：分页加载更多
-
-CSS 模式本身处理的是单页，需要配合规则中配置的 URL 来翻页（将 URL 指向具体的分页地址）。
 
 ---
 
 ## 4. XPath 选择器
 
-适用于结构复杂的 HTML，或需要精确定位元素的场景。
-
 ### 4.1 基本语法
 
-| 写法 | 含义 | 示例 |
-|------|------|------|
-| `//tag` | 文档中所有 tag | `//div` |
-| `//tag[@class='val']` | class 匹配 | `//div[@class='item']` |
-| `//tag[@attr='val']` | 任意属性匹配 | `//a[@data-id='123']` |
-| `.//tag` | 相对路径（相对于当前列表项） | `.//h2` |
-| `tag1/tag2` | 路径层级 | `div/span/a` |
-| `//tag[N]` | 取第 N 个 | `(//div)[1]` |
-| `@attr` | 属性提取 | `@href`, `@src`, `@data-url` |
+| 写法 | 含义 |
+|------|------|
+| `//tag` | 文档中所有 tag |
+| `//tag[@class='val']` | class 匹配 |
+| `.//tag` | 相对路径（在当前列表项内查找） |
+| `tag1/tag2` | 路径层级 |
+| `@attr` | 取属性值 |
 
-### 4.2 标题/时间/摘要 — 取文本
+### 4.2 取值方式
 
-直接用相对路径取元素的文本：
+- **标题/时间/摘要**：直接取文本，如 `.//h2`
+- **链接/图片**：用 `@attr` 取属性，如 `.//a/@href`、`.//img/@data-src`
 
-```
-.//h2[@class='title']    ← 取 h2 的文本
-.//span[@class='time']   ← 取时间文本
-.//p[@class='desc']      ← 取摘要文本
-```
+### 4.3 建议
 
-### 4.3 链接/图片 — 取属性
-
-用 `@属性名` 提取属性值：
-
-```
-.//a/@href               ← 取链接 href
-.//a/@data-url           ← 取 data-url
-.//img/@src              ← 取图片 src
-.//img/@data-src         ← 取懒加载图片
-.//img/@data-original    ← 取懒加载图片（另一种）
-```
-
-> XPath 模式下支持任意属性提取，`@` 后面写什么属性名就取什么。
-
-### 4.4 相对路径 vs 绝对路径
-
-- **绝对路径**：以 `/` 或 `//` 开头，从文档根部开始查找
-  - `//div[@class='item']` — 整个文档中查找
-- **相对路径**：以 `.//` 开头，在当前列表项内查找
-  - `.//h2[@class='title']` — 只在当前列表项内查找
-
-**所有子选择器（标题、链接等）都建议使用 `.//` 相对路径**，这样只在当前列表项范围内查找，不会匹配到外部元素。
-
-### 4.5 常见场景示例
-
-#### 场景一：标准列表
-
-```html
-<ul>
-  <li class="post">
-    <a href="/p/1"><h2>标题一</h2></a>
-    <img src="/img/1.jpg">
-    <em>2024-01-01</em>
-  </li>
-</ul>
-```
-
-```
-itemSelector: //li[@class='post']
-titleSelector: .//a/h2
-linkSelector: .//a/@href
-imageSelector: .//img/@src
-timeSelector: .//em
-```
-
-#### 场景二：精确位置 + 懒加载
-
-```
-itemSelector: (//div[@class='list'])[1]//div[@class='card']
-titleSelector: .//h3
-linkSelector: .//a/@data-url
-imageSelector: .//img/@data-src
-timeSelector: .//span[@class='meta']/text()
-```
-
-#### 场景三：复杂的属性提取
-
-```
-itemSelector: //div[contains(@class, 'article')]
-titleSelector: .//h1|.//h2         ← 取 h1 或 h2
-linkSelector: .//a/@onclick         ← 提取 onclick 里的链接
-imageSelector: .//img/@data-lazy    ← 提取 data-lazy
-timeSelector: .//time/@datetime     ← 提取 datetime 属性
-```
-
-> `|` 是 XPath 的或操作符，取第一个匹配的值。
+所有子选择器都使用 `.//` 相对路径，避免匹配到外部元素。
 
 ---
 
 ## 5. JSON 路径
 
-适用于 API 接口返回的 JSON 数据。
-
 ### 5.1 基本语法
 
-使用点号（`.`）分隔的路径导航到目标字段：
+| 写法 | 含义 |
+|------|------|
+| `field` | 直接字段 |
+| `a.b.c` | 嵌套路径 |
+| `array[0]` | 数组下标（从 0 开始） |
+| `array` | 遍历数组合并 |
 
-```
-data.list           ← root["data"]["list"]
-result.articles     ← root["result"]["articles"]
-title               ← 直接字段名
-title_info.text     ← 嵌套对象
-```
-
-### 5.2 列表项选择器
-
-用来定位 JSON 数组，即每条新闻所在的数组：
+### 5.2 列表页
 
 ```json
-{
-  "data": {
-    "list": [
-      { "title": "新闻1", "url": "/a/1" },
-      { "title": "新闻2", "url": "/a/2" }
-    ]
-  }
-}
+{ "data": { "list": [ { "title": "...", "url": "..." } ] } }
 ```
 
 ```
 itemSelector: data.list
-```
-
-如果数组直接在最外层：
-
-```json
-[
-  { "title": "新闻1" },
-  { "title": "新闻2" }
-]
-```
-
-```
-itemSelector:     ← 留空！直接在根数组上遍历
-```
-
-### 5.3 下标索引 [N]
-
-当路径中间有数组时，用 `[N]` 取特定位置的元素（从 0 开始）：
-
-```json
-{
-  "data": {
-    "modules": [
-      {
-        "radios": [
-          { "title": "新闻A", "url": "/a" },
-          { "title": "新闻B", "url": "/b" }
-        ]
-      },
-      {
-        "radios": [
-          { "title": "新闻C", "url": "/c" }
-        ]
-      }
-    ]
-  }
-}
-```
-
-```
-itemSelector: data.modules[0].radios    ← 只取第一个 module 下的 radios
-```
-
-不加下标时默认展开合并所有 module 的 radios：
-
-```
-itemSelector: data.modules.radios       ← 所有 module 的 radios 合并
-```
-
-### 5.4 标题/链接/图片/时间/摘要
-
-在每个列表项对象内，用点号路径提取字段值：
-
-```json
-{
-  "title_info": { "text": "新闻标题" },
-  "url": "/article/123",
-  "cover": "https://example.com/img.jpg",
-  "publish_time": "2024-01-01",
-  "summary": "这是摘要",
-  "tags": ["科技", "创新"]
-}
-```
-
-```
-titleSelector: title_info.text    ← 嵌套路径
-linkSelector: url                 ← 直接字段
-imageSelector: cover
-timeSelector: publish_time
-summarySelector: summary
-
-// tags 是数组，自动逗号连接成 "科技,创新"
-tagsSelector: tags
-```
-
-### 5.5 数组中取特定字段
-
-如果字段值在嵌套数组里：
-
-```json
-{
-  "authors": [
-    { "name": "张三", "info": { "bio": "记者" } },
-    { "name": "李四", "info": { "bio": "编辑" } }
-  ]
-}
-```
-
-```
-titleSelector: authors[0].name           ← "张三"
-summarySelector: authors[0].info.bio     ← "记者"
-```
-
-### 5.6 数组字段自动展开
-
-如果路径最终结果是纯量数组（如 `["a","b","c"]`），自动用逗号连接为字符串：
-
-```
-tags → "科技,创新"
-```
-
-### 5.7 URL 自动拼接
-
-链接字段如果是相对路径（如 `/article/123`），会自动拼接目标 URL 的域名部分变成 `https://example.com/article/123`。
-
-### 5.8 常见场景示例
-
-#### 场景一：标准 API 分页
-
-```json
-{
-  "code": 200,
-  "data": {
-    "page": 1,
-    "items": [
-      {
-        "id": 1,
-        "title": "新闻标题",
-        "link": "/news/1",
-        "image": "https://img.com/1.jpg",
-        "created_at": "2024-01-01 10:00",
-        "brief": "摘要内容"
-      }
-    ]
-  }
-}
-```
-
-```
-itemSelector: data.items
-titleSelector: title
-linkSelector: link
-imageSelector: image
-timeSelector: created_at
-summarySelector: brief
-```
-
-#### 场景二：嵌套对象字段
-
-```json
-{
-  "result": {
-    "articles": [
-      {
-        "title_info": { "text": "标题", "color": "red" },
-        "source": { "url": "/news/1", "domain": "example.com" },
-        "thumb": { "url": "https://img.com/1.jpg", "width": 300 }
-      }
-    ]
-  }
-}
-```
-
-```
-itemSelector: result.articles
-titleSelector: title_info.text
-linkSelector: source.url
-imageSelector: thumb.url
-```
-
-#### 场景三：多级模块选择（取第一个）
-
-```json
-{
-  "data": {
-    "blocks": [
-      {
-        "type": "headline",
-        "content": [
-          { "title": "头条", "url": "/top" }
-        ]
-      },
-      {
-        "type": "list",
-        "content": [
-          { "title": "新闻1", "url": "/1" },
-          { "title": "新闻2", "url": "/2" }
-        ]
-      }
-    ]
-  }
-}
-```
-
-```
-itemSelector: data.blocks[1].content    ← 取第2个 block 的 content
 titleSelector: title
 linkSelector: url
 ```
 
+### 5.3 详情页（配合字符串截取）
+
+当页面内嵌 JSON 数据时（如 `window.__INITIAL_STATE__`）：
+
+```
+选择器类型: JSON
+☑ 字符串截取
+开始标记: window.__INITIAL_STATE__=
+结束标记: ;(function
+正文选择器: article.content
+视频选择器: videoInfo.playUrl
+```
+
 ---
 
-## 6. 调试功能
+## 6. 字符串截取
 
-编写规则时，点击 **🔧 调试选择器** 按钮可以立即测试：
+### 6.1 整体截取（勾选"字符串截取"）
+
+从整个页面源码中截取开始标记和结束标记之间的内容，作为 JSON 解析。
+
+适用于页面内嵌 JSON 数据的场景：
+
+```
+☑ 字符串截取
+开始标记: var allData =
+结束标记: ;var
+选择器类型: JSON
+正文选择器: fiction[0].contentData.contentList[0].data
+视频选择器: fiction[0].contentData.contentList[1].data.mobileUrl
+```
+
+### 6.2 局部截取（`@@between`）
+
+在单个选择器内对提取结果进行子串截取，不改变整体配置：
+
+```
+// 不需要勾选"字符串截取"，也不需要切换 JSON 模式
+// 正文还是 CSS 选择器，视频用 @@between 从脚本里截
+
+选择器类型: CSS
+正文选择器: .article-body
+视频选择器: script@@text()@@between(mobileUrl":",")
+```
+
+**与整体截取的区别：**
+
+| 方式 | 作用范围 | 配置方式 |
+|------|---------|---------|
+| 整体截取 | 整个页面 → JSON → 所有字段 | 勾选复选框 + 设置标记 |
+| `@@between` | 单个选择器取到的文本 | 在字段字符串里写 |
+
+---
+
+## 7. 列表页规则
+
+### 7.1 必须字段
+
+| 字段 | 说明 |
+|------|------|
+| 列表项选择器 | 选取每条新闻的外层容器元素 |
+| 标题选择器 | 在列表项内提取标题文本 |
+| 链接选择器 | 在列表项内提取详情页链接 |
+
+### 7.2 可选字段
+
+| 字段 | 说明 |
+|------|------|
+| 图片选择器 | 提取封面图 |
+| 时间选择器 | 提取发布时间 |
+| 摘要选择器 | 提取内容摘要 |
+
+### 7.3 多字段拼接 `||`
+
+支持用 `||` 拼接多个选择器的结果：
+
+```
+// 两个选择器的文本用空格拼接
+.title||.subtitle
+
+// 中间加自定义分隔符
+.time|| - ||.date
+
+// 第一个取 html，第二个取 text
+.title@@html||.subtitle
+```
+
+### 7.4 分页
+
+支持自动遍历分页：
+
+```
+☑ 启用分页
+分页参数名: page
+最大页数: 20
+```
+
+URL 中使用 `{page}` 占位符，或自动拼接 `?page=N`。
+
+---
+
+## 8. 详情页规则
+
+### 8.1 字段说明
+
+详情页规则在爬虫规则编辑弹窗底部配置：
+
+| 字段 | 说明 | 默认行为 |
+|------|------|---------|
+| 正文选择器 | 提取文章正文 HTML | 自动检测（ArticleCleaner） |
+| 标题选择器 | 提取文章标题 | 自动从 HTML 元数据取 |
+| 时间选择器 | 提取发布时间 | — |
+| 图片选择器 | 提取封面图 | — |
+| **视频选择器** | **提取视频播放地址** | — |
+| 选择器类型 | 详情页专用类型 | 默认同列表页 |
+
+### 8.2 正文提取
+
+正文选择器支持 CSS/XPath/JSON 三种模式，取到的内容自动过滤无关元素（导航、广告等），生成干净的阅读 HTML。
+
+**不配正文选择器时**，系统会用 ArticleCleaner 自动检测正文。
+
+### 8.3 视频提取
+
+视频选择器从详情页中提取视频播放地址。
+
+**CSS 模式下的自动回退：**
+```
+src → href → data-src → data-url → data-video → text()
+```
+
+**常见写法：**
+
+| 写法 | 场景 |
+|------|------|
+| `video` | 标准 `<video>` 标签 |
+| `video@@src` | 明确取 src 属性 |
+| `iframe@@src` | 嵌入式播放器 |
+| `script@@text()@@between(url":",")` | 从脚本文本中截取 URL |
+
+### 8.4 正文与视频独立配置
+
+正文和视频共用选择器类型和字符串截取设置，但可以靠 `@@between` 实现各自独立：
+
+```
+// 正文用 CSS 取页面元素
+// 视频从脚本文本中截取
+// 两者互不影响
+
+选择器类型: CSS            ← 正文用
+正文选择器: .article-body  ← CSS 选择器
+视频选择器: script@@text()@@between(mobileUrl":","")
+                          ← 不依赖选择器类型，直接从文本截取
+```
+
+---
+
+## 9. 视频提取
+
+### 9.1 提取流程
+
+```
+用户点击列表项
+    │
+    ├─ 有 video 选择器？
+    │   ├─ 提取视频地址（CSS/XPath/JSON）
+    │   │   ├─ 成功 → AudioPlayerActivity 播放
+    │   │   └─ 失败 → VideoSniffer 嗅探（WebView）
+    │   │       ├─ 嗅到 → 播放
+    │   │       └─ 失败 → 阅读模式
+    │   └─ 无 video → 继续
+    │
+    ├─ B站视频/直播 → API 获取地址 → 播放
+    │
+    ├─ .mp4/.m3u8 等 → 直接播放
+    │
+    └─ 其他 → 阅读模式
+```
+
+### 9.2 VideoSniffer 嗅探机制
+
+当选择器提取失败时，VideoSniffer 使用隐藏 WebView 加载页面，通过三层手段寻找视频：
+
+1. **扫 DOM** — 找 `<video>`、`<audio>`、`<iframe>` 标签
+2. **扫 JS 变量** — 搜索 `__NUXT__`、`__INITIAL_STATE__`、`allData` 等常见变量
+3. **扫 script 标签** — 在脚本文本中正则匹配 `.mp4`、`.m3u8` 链接
+
+### 9.3 视频地址来源
+
+视频 URL 通常藏在以下位置（按推荐顺序）：
+
+| 来源 | 提取方式 | 示例 |
+|------|---------|------|
+| API 接口 | JSON 路径 | API 返回 `{ "videoUrl": "..." }` |
+| 内嵌 JSON | 截取 + JSON 路径 | `<script>var allData={"videoUrl":"..."}</script>` |
+| 页面元素 | CSS 属性 | `<video src="...">`、`<div data-url="...">` |
+| 脚本文本 | `@@text()@@between()` | `<script>...url:"..."...</script>` |
+
+---
+
+## 10. 决策树
+
+```
+用户点击列表项
+    │
+    ├─ URL 是 .mp4/.m3u8 等直接媒体？
+    │   └─ AudioPlayerActivity（纯播放）
+    │
+    ├─ 有 video 选择器？
+    │   ├─ 选择器提取视频
+    │   │   ├─ 成功 → AudioPlayerActivity
+    │   │   └─ 失败 → VideoSniffer 嗅探
+    │   │       ├─ 嗅到 → AudioPlayerActivity
+    │   │       └─ 嗅不到 → 阅读模式
+    │   └─ 降级阅读模式
+    │
+    ├─ B站视频/直播
+    │   └─ API → AudioPlayerActivity
+    │
+    ├─ 流媒体扩展名
+    │   └─ AudioPlayerActivity
+    │
+    ├─ HEAD 检测到音视频 Content-Type
+    │   └─ AudioPlayerActivity
+    │
+    └─ 默认 → NewsDetailActivity
+        ├─ 有正文选择器 → 按规则提取
+        └─ 无 → ArticleCleaner 自动检测
+```
+
+---
+
+## 11. 调试功能
+
+点击 **🔧 调试选择器** 按钮可以立即测试：
 
 1. 填写所有选择器字段
-2. 点击"调试选择器"
-3. 等待抓取完成
-4. 弹出结果对话框，显示匹配到的每条新闻的标题、链接、图片、时间、摘要
+2. 点击调试
+3. 查看匹配结果
 
-> 调试和实际运行使用完全相同的解析逻辑，调试通过即代表规则可以正常工作。
+结果对话框提供：
 
-### 调试结果说明
-
-- **匹配到 N 条** — 成功提取到 N 条新闻
-- **未匹配到任何内容** — 选择器可能写错了，检查选择器语法
-- **调试失败: 错误信息** — 网络或解析出错
-
-对话框还提供：
-- **复制结果** — 把结果复制到剪贴板
-- **原始响应** — 查看服务器返回的原始内容（JSON 模式下是完整 JSON，HTML 模式下是整个 HTML）
+- **匹配到 N 条** — 成功
+- **未匹配到任何内容** — 选择器可能写错
+- **原始响应** — 查看服务器返回的原始内容（用于分析 JSON 结构或 HTML 结构）
 
 ---
 
-## 7. 常见问题排查
+## 12. 常见问题排查
 
-### 7.1 调试结果显示"未匹配到任何内容"
+### 12.1 列表中标题能匹配但链接为空
 
-**CSS 选择器：**
-1. 先点"原始响应"查看返回的 HTML 是否包含数据
-2. 检查 class 名是否正确（很多网站用动态 class，如 `item_8a3k9`）
-3. 尝试用浏览器 F12 检查元素，右键 Copy → Copy selector
-4. 如果页面是 JavaScript 渲染的，CSS 选择器无法直接抓取（需找 API 接口改为 JSON 模式）
+- CSS 模式：尝试 `a@@data-url` 取自定义属性
+- XPath 模式：检查 `@href` 或 `@data-url`
+- JSON 模式：检查字段名
 
-**XPath 选择器：**
-1. 同样先看原始响应确认 HTML 结构
-2. 检查路径表达式是否正确，注意 `//` 和 `.//` 的区别
-3. 可使用在线 XPath 测试工具先验证
+### 12.2 图片抓不到
 
-**JSON 路径：**
-1. 点"原始响应"确认返回的是 JSON 格式
-2. JSON 路径是从根节点开始的，确认路径正确
-3. 如果数组是根级别直接留空 itemSelector
+- 默认自动回退 `src` → `data-src` → `data-original` 等
+- 手动指定：`img@@data-lazy-src`
 
-### 7.2 标题能匹配到但链接为空
+### 12.3 视频选择器提取不到
 
-1. CSS 模式：检查选择器是否选对了包含链接的元素，尝试 `a@@data-url` 取自定义属性
-2. XPath 模式：检查 `@href` 是否正确，或试试 `@data-url`
-3. JSON 模式：检查字段名是否正确
+- 页面的 `<video>` 可能是 JS 动态生成的，原始 HTML 里没有
+- 尝试从脚本中截取：`script@@text()@@between(videoUrl":",")`
+- 或用 JSON 模式截取页面内嵌的 `allData`
+- 最后 VideoSniffer 会用 WebView 自动嗅探
 
-### 7.3 图片抓不到
+### 12.4 `@@between` 截取不到
 
-1. CSS 模式默认会尝试 `src` → `data-src` → `data-original` 等多个懒加载属性，还是不行的可以手动指定：`img@@data-lazy-src`
-2. XPath 模式：尝试 `.//img/@data-src`
-3. JSON 模式：检查字段路径
+- 检查 prefix 和 suffix 在文本中是否确实存在
+- 注意大小写和特殊字符
+- 如果 prefix 或 suffix 包含逗号，用 `\,` 转义
 
-### 7.4 网站需要登录或返回错误
+### 12.5 正文和视频都用 CSS 但正文有图片、视频想从脚本取
 
-1. 在"自定义请求头"中设置 Cookie
-2. 检查是否需要设置 Referer
-3. 有些网站需要特定的 User-Agent（规则会自动设置默认 UA）
+这是支持的：
 
-### 7.5 抓取速度慢
+```
+选择器类型: CSS
+正文选择器: .article-body          ← CSS 正常取
+视频选择器: script@@text()@@between(mobileUrl":",")
+                                   ← 也是 CSS，只是取 script 的文本再截
+```
 
-- 默认超时是 15 秒，如果网络慢可能导致超时
-- 如果目标网站响应慢，暂时没有可调节超时的设置
+两者不冲突。视频选择器用 `@@text()@@between()` 直接从文本中截取 URL，不依赖选择器类型切换。
 
-### 7.6 如何找到 JSON API
+### 12.6 如何找到视频地址
 
-网站的数据通常通过以下方式获取：
-1. 打开浏览器 F12 → Network 标签
-2. 刷新页面，寻找 XHR/Fetch 请求
-3. 找到返回 JSON 数据的请求 URL
-4. 将规则改为 JSON 路径模式，填入该 URL
-5. 分析返回的 JSON 结构，提取字段路径
-
----
-
-> 本文档对应 Mymeiri 爬虫规则系统的全部功能。
+1. 打开浏览器 F12 → Network 标签 → 筛选 Media/XHR
+2. 刷新页面或点击播放按钮
+3. 找 `.mp4`、`.m3u8` 请求或返回 JSON 的 API
+4. 分析数据来源，选择对应提取方式
