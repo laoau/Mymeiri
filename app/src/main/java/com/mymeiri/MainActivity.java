@@ -10,11 +10,13 @@ import android.os.Looper;
 import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 import androidx.navigation.ui.NavigationUI;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.badge.BadgeDrawable;
 import com.mymeiri.databinding.ActivityMainBinding;
 import com.mymeiri.service.MediaPlaybackService;
 import com.mymeiri.util.AppLogger;
@@ -90,6 +92,9 @@ public class MainActivity extends AppCompatActivity {
         NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
         NavigationUI.setupWithNavController(binding.navView, navController);
 
+        
+        updateErrorBadge();
+
         // 迷你播放器 - 点击打开播放页面
         binding.miniPlayer.setOnClickListener(v -> openPlayer());
 
@@ -106,6 +111,10 @@ public class MainActivity extends AppCompatActivity {
         // 绑定服务（检查是否有后台播放）
         Intent intent = new Intent(this, MediaPlaybackService.class);
         bindService(intent, connection, BIND_AUTO_CREATE);
+
+        
+        AppLogger.setOnNewErrorCallback(this::updateErrorBadge);
+        updateErrorBadge();
     }
 
     @Override
@@ -123,6 +132,8 @@ public class MainActivity extends AppCompatActivity {
             serviceBound = false;
         }
         playbackService = null;
+
+        AppLogger.clearOnNewErrorCallback();
     }
 
     // ==================== 迷你播放器控制 ====================
@@ -132,10 +143,12 @@ public class MainActivity extends AppCompatActivity {
         if (playbackService == null || !playbackService.isActive()) {
             binding.miniPlayer.setVisibility(View.GONE);
             stopProgressTracking();
+            updateFragmentConstraints(false);
             return;
         }
 
         binding.miniPlayer.setVisibility(View.VISIBLE);
+        updateFragmentConstraints(true);
         binding.tvMiniTitle.setText(playbackService.getCurrentTitle());
         binding.tvMiniTitle.setSelected(true);
         binding.btnMiniPlayPause.setImageResource(
@@ -188,6 +201,7 @@ public class MainActivity extends AppCompatActivity {
             playbackService.stopPlayback();
         }
         binding.miniPlayer.setVisibility(View.GONE);
+        updateFragmentConstraints(false);
     }
 
     /** 打开播放页面（传标题不传 URL，AudioPlayerActivity 仅绑定不重新播放） */
@@ -205,5 +219,43 @@ public class MainActivity extends AppCompatActivity {
         long min = totalSec / 60;
         long sec = totalSec % 60;
         return String.format("%02d:%02d", min, sec);
+    }
+
+    /**
+     * 迷你播放器显示/隐藏时，动态调整 Fragment 容器底部约束
+     * 播放器显示 → Fragment 底部约束到播放器顶部
+     * 播放器隐藏 → Fragment 底部直接约束到底部导航栏顶部
+     */
+    private void updateFragmentConstraints(boolean playerVisible) {
+        View navHost = findViewById(R.id.nav_host_fragment_activity_main);
+        if (navHost == null) return;
+
+        ConstraintLayout.LayoutParams params =
+                (ConstraintLayout.LayoutParams) navHost.getLayoutParams();
+
+        if (playerVisible) {
+            params.bottomToTop = R.id.mini_player;
+            params.bottomMargin = 0;
+        } else {
+            params.bottomToTop = R.id.nav_view;
+            params.bottomMargin = 0;
+        }
+
+        navHost.setLayoutParams(params);
+    }
+
+    /**
+     * 更新底部导航「设置」tab 的小红点
+     * 有未读错误时显示带数字的 Badge，否则隐藏
+     */
+    private void updateErrorBadge() {
+        int errorCount = AppLogger.getUnreadErrorCount();
+        BadgeDrawable badge = binding.navView.getOrCreateBadge(R.id.navigation_fragment3);
+        if (errorCount > 0) {
+            badge.setVisible(true);
+            badge.setNumber(errorCount);
+        } else {
+            badge.setVisible(false);
+        }
     }
 }

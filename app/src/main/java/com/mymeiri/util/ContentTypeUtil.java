@@ -25,9 +25,9 @@ import java.util.concurrent.Executors;
 
 /**
  * 内容类型检测工具 - 通过 HEAD 请求获取服务器 Content-Type
- * 决定用 AudioPlayerActivity（音视频）还是 NewsDetailActivity（WebView）打开链接
- * 支持详情页规则中的视频选择器：若配置了 video 选择器，则从详情页提取视频地址后播放
- * B站视频：调 API 获取真实 mp4 地址在 App 内播放
+ * 决定用 AudioPlayerActivity(音视频)还是 NewsDetailActivity(WebView)打开链接
+ * 支持详情页规则中的视频选择器:若配置了 video 选择器,则从详情页提取视频地址后播放
+ * B站视频:调 API 获取真实 mp4 地址在 App 内播放
  */
 public class ContentTypeUtil {
 
@@ -35,10 +35,10 @@ public class ContentTypeUtil {
 
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
 
-    /** B站 API 调用的 Cookie（从规则的自定义请求头中提取），含 SESSDATA 才能播放高清 */
+    /** B站 API 调用的 Cookie(从规则的自定义请求头中提取),含 SESSDATA 才能播放高清 */
     private static String bilibiliCookie = "";
 
-    /** 常见的流媒体扩展名（走快速判断，无需 HEAD 请求） */
+    /** 常见的流媒体扩展名(走快速判断,无需 HEAD 请求) */
     private static final String[] STREAM_EXTENSIONS = {
             ".m3u8", ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".aac", ".wma",
             ".mp4", ".webm", ".3gp", ".mov", ".avi", ".mkv"
@@ -50,7 +50,7 @@ public class ContentTypeUtil {
             "application/x-mpegurl", "application/octet-stream"
     };
 
-    /** 需要跳转系统浏览器的域名列表（不包含 B站，B站走 App 内播放） */
+    /** 需要跳转系统浏览器的域名列表(不包含 B站,B站走 App 内播放) */
     private static final String[] EXTERNAL_BROWSER_DOMAINS = {
             "youtube.com", "youtu.be",
             "douyin.com",
@@ -71,7 +71,7 @@ public class ContentTypeUtil {
     /**
      * 根据 URL 打开对应的 Activity
      * @param context  上下文
-     * @param item     新闻条目（含 title 和 detailUrl）
+     * @param item     新闻条目(含 title 和 detailUrl)
      */
     public static void openUrl(Context context, NewsItem item) {
         String url = item.getDetailUrl();
@@ -81,7 +81,7 @@ public class ContentTypeUtil {
 
         String selectorsJson = item.getDetailSelectors();
 
-        // 第 1 优先：用户配置了视频选择器 → 严格按用户规则执行
+        // 第 1 优先:用户配置了视频选择器 → 严格按用户规则执行
         if (selectorsJson != null && !selectorsJson.isEmpty()) {
             try {
                 JSONObject sel = new JSONObject(selectorsJson);
@@ -95,7 +95,7 @@ public class ContentTypeUtil {
                     boolean extractEnabled = sel.optBoolean("extractEnabled", false);
                     String extractStart = sel.optString("extractStart", null);
                     String extractEnd = sel.optString("extractEnd", null);
-                    Toast.makeText(context, "正在提取视频地址…", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(context, "正在提取视频地址...", Toast.LENGTH_SHORT).show();
                     extractAndPlay(context, url, title, coverImageUrl, selectorsJson,
                             selectorType, videoSelector, headersJson,
                             extractEnabled, extractStart, extractEnd);
@@ -106,32 +106,31 @@ public class ContentTypeUtil {
             }
         }
 
-        // 第 2 优先：B站直播
+        // 第 2 优先:B站直播
         if (url.contains("live.bilibili.com")) {
             playBilibiliLive(context, url, title, selectorsJson);
             return;
         }
 
-        // 第 3 优先：B站视频特殊处理（仅当没配视频规则时）
+        // 第 3 优先:B站视频特殊处理(仅当没配视频规则时)
         if (url.contains("bilibili.com/video/") || url.contains("b23.tv")) {
             playBilibiliVideo(context, url, title, selectorsJson);
             return;
         }
 
-        // 第 4 优先：SPA 站点走系统浏览器
+        // 第 4 优先:SPA 站点走系统浏览器
         if (shouldOpenInBrowser(url)) {
             context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             return;
         }
 
-        // 第 5 优先：流媒体扩展名直接播放
+        // 第 5 优先:流媒体扩展名直接播放
         if (isStreamByExtension(url)) {
             openPlayer(context, url, title, coverImageUrl, url);
             return;
         }
 
-        // 兜底：HEAD 请求检测 Content-Type
-        Toast.makeText(context, "正在识别链接类型…", Toast.LENGTH_SHORT).show();
+        // 兜底:HEAD 请求检测 Content-Type
         Handler mainHandler = new Handler(Looper.getMainLooper());
         executor.execute(() -> {
             String contentType = getContentType(url);
@@ -145,9 +144,9 @@ public class ContentTypeUtil {
         });
     }
 
-    /** B站 App 内播放：调 API 获取真实 mp4 地址（支持 BV 号和 AV 号） */
+    /** B站 App 内播放:调 API 获取真实 mp4 地址(支持 BV 号和 AV 号) */
     private static void playBilibiliVideo(Context context, String url, String title, String selectorsJson) {
-        // 第 1 步：获取 BVID（playurl API 只认 bvid 参数）
+        // 第 1 步:获取 BVID(playurl API 只认 bvid 参数)
         String bvid = extractBvid(url);
         String aid = (bvid == null) ? extractAid(url) : null;
 
@@ -157,7 +156,7 @@ public class ContentTypeUtil {
             return;
         }
 
-        Toast.makeText(context, "正在解析B站视频…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, "正在解析B站视频...", Toast.LENGTH_SHORT).show();
         Handler mainHandler = new Handler(Looper.getMainLooper());
 
         final String initialBvid = bvid;
@@ -165,7 +164,7 @@ public class ContentTypeUtil {
 
         executor.execute(() -> {
             try {
-                // 从 detailSelectors 中解析自定义请求头（含 Cookie）
+                // 从 detailSelectors 中解析自定义请求头(含 Cookie)
                 String headersTmp = null;
                 if (selectorsJson != null && !selectorsJson.isEmpty()) {
                     try {
@@ -177,10 +176,10 @@ public class ContentTypeUtil {
                 }
                 final String headersJson = headersTmp;
 
-                // 统一请求头（带移动版 Referer 和 Cookie）
+                // 统一请求头(带移动版 Referer 和 Cookie)
                 java.util.Map<String, String> apiHeaders = parseHeaders(headersJson);
                 if (apiHeaders == null) apiHeaders = new java.util.HashMap<>();
-                // 从规则自定义请求头中提取 Cookie 并存储，供后续 API 调用使用
+                // 从规则自定义请求头中提取 Cookie 并存储,供后续 API 调用使用
                 if (apiHeaders.containsKey("Cookie")) {
                     bilibiliCookie = apiHeaders.get("Cookie");
                 }
@@ -188,13 +187,13 @@ public class ContentTypeUtil {
                     apiHeaders.put("Referer", "https://m.bilibili.com/");
                 }
 
-                // 第 2 步：获取 BVID + cid + 分P列表
+                // 第 2 步:获取 BVID + cid + 分P列表
                 String finalBvid = initialBvid;
                 long cid = 0;
                 JSONObject viewData = null;
 
                 if (finalBvid != null) {
-                    // 已有 BVID，直接获取 cid
+                    // 已有 BVID,直接获取 cid
                     String viewUrl = "https://api.bilibili.com/x/web-interface/view?bvid=" + finalBvid;
                     String viewResp = NetworkClient.getInstance().getString(viewUrl, apiHeaders);
                     viewData = new JSONObject(viewResp);
@@ -208,7 +207,7 @@ public class ContentTypeUtil {
                     }
                     cid = viewData.getJSONObject("data").optLong("cid", 0);
                 } else {
-                    // 只有 AID，用 aid 调 view API 获取 BVID 和 cid
+                    // 只有 AID,用 aid 调 view API 获取 BVID 和 cid
                     String viewUrl = "https://api.bilibili.com/x/web-interface/view?aid=" + initialAid;
                     String viewResp = NetworkClient.getInstance().getString(viewUrl, apiHeaders);
                     viewData = new JSONObject(viewResp);
@@ -240,7 +239,7 @@ public class ContentTypeUtil {
                     return;
                 }
 
-                // === 分P检测（合集/多集视频） ===
+                // === 分P检测(合集/多集视频) ===
                 JSONArray pages = null;
                 try {
                     JSONObject d = viewData.getJSONObject("data");
@@ -251,7 +250,7 @@ public class ContentTypeUtil {
 
                 boolean hasMultiplePages = pages != null && pages.length() > 1;
 
-                // 检查 URL 是否已指定 p 参数（如 ?p=2）
+                // 检查 URL 是否已指定 p 参数(如 ?p=2)
                 int pParam = -1;
                 try {
                     java.util.regex.Matcher pMatcher = java.util.regex.Pattern.compile("[?&]p=(\\d+)").matcher(url);
@@ -275,7 +274,7 @@ public class ContentTypeUtil {
                 }
 
                 if (hasMultiplePages) {
-                    // 多分P → 构建分P列表 JSON 传给播放页，在播放页内切换
+                    // 多分P → 构建分P列表 JSON 传给播放页,在播放页内切换
                     String epJson = buildEpisodesJsonString(pages);
                     if (epJson != null) {
                         final String episodesJson = epJson;
@@ -297,7 +296,7 @@ public class ContentTypeUtil {
                             return;
                         }
                     }
-                    // 获取失败：降级到阅读模式
+                    // 获取失败:降级到阅读模式
                     mainHandler.post(() -> {
                         Toast.makeText(context, "获取B站视频地址失败", Toast.LENGTH_LONG).show();
                         openDetail(context, url, title, selectorsJson);
@@ -305,7 +304,7 @@ public class ContentTypeUtil {
                     return;
                 }
 
-                // 单集视频：直接获取播放地址
+                // 单集视频:直接获取播放地址
                 String singleUrl = fetchBilibiliPlayUrlSync(finalBvid, cid, headersJson);
                 if (singleUrl != null) {
                     final String fUrl = singleUrl;
@@ -327,7 +326,7 @@ public class ContentTypeUtil {
         });
     }
 
-    // ==================== 分P（合集）支持 ====================
+    // ==================== 分P(合集)支持 ====================
 
     /** 将 pages JSONArray 转为 JSON 字符串供播放页使用 */
     private static String buildEpisodesJsonString(JSONArray pages) {
@@ -348,14 +347,14 @@ public class ContentTypeUtil {
     }
 
     /**
-     * 同步获取 B站 playurl（从后台线程调用）
-     * @return 视频播放地址，失败返回 null
+     * 同步获取 B站 playurl(从后台线程调用)
+     * @return 视频播放地址,失败返回 null
      */
     public static String fetchBilibiliPlayUrlSync(String bvid, long cid, String headersJson) {
         try {
             java.util.Map<String, String> apiHeaders = parseHeaders(headersJson);
             if (apiHeaders == null) apiHeaders = new java.util.HashMap<>();
-            // 如果没有 Cookie，使用之前提取的 Cookie（支持高清播放）
+            // 如果没有 Cookie,使用之前提取的 Cookie(支持高清播放)
             if (!apiHeaders.containsKey("Cookie") && !bilibiliCookie.isEmpty()) {
                 apiHeaders.put("Cookie", bilibiliCookie);
             }
@@ -372,7 +371,7 @@ public class ContentTypeUtil {
             JSONObject dataObj = playData.optJSONObject("data");
             if (dataObj == null) return null;
 
-            // 方案1：durl 格式
+            // 方案1:durl 格式
             String videoUrl = null;
             try {
                 JSONArray durl = dataObj.optJSONArray("durl");
@@ -390,7 +389,7 @@ public class ContentTypeUtil {
                 AppLogger.w(TAG, "解析 durl 失败", e);
             }
 
-            // 方案2：dash 格式
+            // 方案2:dash 格式
             if (TextUtils.isEmpty(videoUrl)) {
                 try {
                     JSONObject dash = dataObj.optJSONObject("dash");
@@ -426,8 +425,8 @@ public class ContentTypeUtil {
     }
 
     /**
-     * B站直播 App 内播放：调 API 获取流地址
-     * playUrl API 返回 flv / hls 流地址，直接传入 AudioPlayerActivity 播放
+     * B站直播 App 内播放:调 API 获取流地址
+     * playUrl API 返回 flv / hls 流地址,直接传入 AudioPlayerActivity 播放
      */
     private static void playBilibiliLive(Context context, String url, String title, String selectorsJson) {
         String roomId = extractRoomId(url);
@@ -437,7 +436,7 @@ public class ContentTypeUtil {
             return;
         }
 
-        Toast.makeText(context, "正在解析B站直播…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, "正在解析B站直播...", Toast.LENGTH_SHORT).show();
         Handler mainHandler = new Handler(Looper.getMainLooper());
 
         executor.execute(() -> {
@@ -503,17 +502,17 @@ public class ContentTypeUtil {
         });
     }
 
-    /** 从 B站直播 URL 中提取房间号，如 `https://live.bilibili.com/22725071` → `22725071` */
+    /** 从 B站直播 URL 中提取房间号,如 `https://live.bilibili.com/22725071` → `22725071` */
     private static String extractRoomId(String url) {
         if (TextUtils.isEmpty(url)) return null;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("live\\.bilibili\\.com/(\\d+)").matcher(url);
         return m.find() ? m.group(1) : null;
     }
 
-    /** 从 URL 中提取 AV 号（去掉 av 前缀，只返回数字） */
+    /** 从 URL 中提取 AV 号(去掉 av 前缀,只返回数字) */
     private static String extractAid(String url) {
         if (TextUtils.isEmpty(url)) return null;
-        // 匹配 /av 后跟数字，如 /av116571519325404 或 av=116571519325404
+        // 匹配 /av 后跟数字,如 /av116571519325404 或 av=116571519325404
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\\/&?]av(\\d+)").matcher(url);
         return m.find() ? m.group(1) : null;
     }
@@ -550,7 +549,7 @@ public class ContentTypeUtil {
                     @Override
                     public void onResult(String videoUrl) {
                         if (videoUrl != null && !videoUrl.isEmpty()) {
-                            // 如果还没封面，尝试从详情页提取
+                            // 如果还没封面,尝试从详情页提取
                             String finalCover = coverImageUrl;
                             if ((finalCover == null || finalCover.isEmpty()) && detailSelectorsJson != null) {
                                 try {
@@ -594,14 +593,14 @@ public class ContentTypeUtil {
                     @Override
                     public void onError(String errorMessage) {
                         mainHandler.post(() -> {
-                            Toast.makeText(context, "选择器提取失败，尝试嗅探…", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(context, "选择器提取失败,尝试嗅探...", Toast.LENGTH_SHORT).show();
                             trySniffVideo(context, pageUrl, title, coverImageUrl);
                         });
                     }
                 });
     }
 
-    /** 使用 WebView 嗅探视频地址，失败则打开阅读模式 */
+    /** 使用 WebView 嗅探视频地址,失败则打开阅读模式 */
     private static void trySniffVideo(Context context, String pageUrl, String title, String coverImageUrl) {
         VideoSniffer.sniff(context, pageUrl, new VideoSniffer.Callback() {
             @Override
@@ -613,13 +612,13 @@ public class ContentTypeUtil {
             @Override
             public void onError(String error) {
                 AppLogger.w(TAG, "嗅探失败: " + error);
-                Toast.makeText(context, "未找到视频地址，以阅读模式打开", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, "未找到视频地址,以阅读模式打开", Toast.LENGTH_SHORT).show();
                 openDetail(context, pageUrl, title, null);
             }
         });
     }
 
-    /** 打开媒体播放器（简版，不带封面和 Referer） */
+    /** 打开媒体播放器(简版,不带封面和 Referer) */
     private static void openPlayer(Context context, String url, String title) {
         openPlayer(context, url, title, null, url);
     }
@@ -668,8 +667,8 @@ public class ContentTypeUtil {
     }
 
     /**
-     * 发送 HEAD 请求获取 Content-Type（使用统一 NetworkClient）
-     * @return Content-Type 字符串，失败返回 null
+     * 发送 HEAD 请求获取 Content-Type(使用统一 NetworkClient)
+     * @return Content-Type 字符串,失败返回 null
      */
     private static String getContentType(String urlString) {
         String raw = NetworkClient.getInstance().getContentType(urlString);

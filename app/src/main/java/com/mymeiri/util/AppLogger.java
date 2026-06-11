@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 应用级日志记录器
@@ -44,6 +45,10 @@ public class AppLogger {
     private static final SimpleDateFormat DATE_FORMAT =
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault());
     private static final Gson GSON = AppGson.get();
+
+    /** 未读错误计数，用于底部导航小红点 */
+    private static final AtomicInteger unreadErrorCount = new AtomicInteger(0);
+    private static Runnable onNewErrorCallback;
 
     /** 日志级别 */
     public static final String LEVEL_INFO = "INFO";
@@ -155,6 +160,12 @@ public class AppLogger {
 
             // 控制文件大小：超过上限时裁剪前半部分
             trimLogFile();
+
+            // 未读错误计数
+            if (LEVEL_ERROR.equals(level)) {
+                unreadErrorCount.incrementAndGet();
+                if (onNewErrorCallback != null) onNewErrorCallback.run();
+            }
 
             // 同时在 Logcat 输出
             if (LEVEL_ERROR.equals(level)) {
@@ -293,5 +304,34 @@ public class AppLogger {
             return 0;
         }
         return logFile.length();
+    }
+
+    /**
+     * 获取未读错误数，用于底部导航小红点提醒
+     */
+    public static int getUnreadErrorCount() {
+        return unreadErrorCount.get();
+    }
+
+    /**
+     * 清空未读错误计数（用户查看日志后调用）
+     */
+    public static void clearUnreadErrors() {
+        unreadErrorCount.set(0);
+        if (onNewErrorCallback != null) onNewErrorCallback.run();
+    }
+
+    /**
+     * 设置新错误回调（用于 MainActivity 更新底部导航小红点）
+     */
+    public static void setOnNewErrorCallback(Runnable callback) {
+        onNewErrorCallback = callback;
+    }
+
+    /**
+     * 清除新错误回调
+     */
+    public static void clearOnNewErrorCallback() {
+        onNewErrorCallback = null;
     }
 }

@@ -2,6 +2,7 @@ package com.mymeiri.ui.fragment3;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -100,6 +101,7 @@ public class LogViewDialog extends BottomSheetDialogFragment {
                     .setMessage("确定要清空所有日志记录吗？")
                     .setPositiveButton("清空", (dialog, which) -> {
                         AppLogger.clearLogs();
+                        AppLogger.clearUnreadErrors();
                         loadLogs();
                     })
                     .setNegativeButton("取消", null)
@@ -119,6 +121,12 @@ public class LogViewDialog extends BottomSheetDialogFragment {
         parent.addView(btnCopyLogs, clearIndex);
 
         return view;
+    }
+
+    @Override
+    public void onDismiss(@NonNull DialogInterface dialog) {
+        super.onDismiss(dialog);
+        AppLogger.clearUnreadErrors();
     }
 
     /**
